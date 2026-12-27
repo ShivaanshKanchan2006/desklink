@@ -26,13 +26,14 @@ from extras import ProcessSampler, volume, media_session
 from shortcuts import Manager, keyboard_send, action_digest
 from companion import FEATURES, Transfers, discovery_loop, foreground_program, validate_input, send_input, clipboard_read, clipboard_write, notification_snapshot, MAX_FILE
 from tray import run_tray, FEATURE_LABELS
+from notification_bridge import NotificationBridge
 import psutil
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
-VERSION = '0.10.0'
+VERSION = '0.10.1'
 DEFAULT_PORT = 8765
 WIN = os.name == 'nt'
 NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
@@ -146,6 +147,7 @@ class State:
                     self.counter=max([self.counter]+[e["id"] for e in self.events])
             except (OSError,ValueError):LOG.warning("Could not load alert history")
         self.stop=threading.Event()
+        self.notification_bridge=NotificationBridge(self)
         self.actions={str(a['id']):a for a in config.get('actions',[]) if 'id' in a}
         self.last_action={}
         self.children=[]
@@ -162,6 +164,7 @@ class State:
             updated=dict(self.config);updated["features"]={**self.config.get("features",{}),key:bool(enabled)}
             if self.config_path:atomic_json(self.config_path,updated)
             self.config.update(updated)
+        if key=='notifications':self.notification_bridge.wake.set()
     def remote_input(self,data):
         kind,args=validate_input(data)
         with self.input_lock:
@@ -593,12 +596,13 @@ def main():
     port=server.server_address[1]
     def pairing_text():return f"DeskLink {VERSION} — {config['name']}\n"+"\n".join(f"{ip}:{port} [{interface}]" for _,interface,ip in get_addresses())+f"\n\nPairing key: {config['token']}\nCertificate fingerprint: {pin}\nConfig: {args.home / 'config.json'}"
     if not args.tray and sys.stdout is not None:print(pairing_text()+'\nKeep this window open. If the tray menu is unavailable, stop the host and run Configure-DeskLink.cmd.',flush=True)
+    if WIN:threading.Thread(target=state.notification_bridge.run,daemon=True).start()
     threading.Thread(target=discovery_loop,args=(state,port,pin,args.bind),daemon=True).start()
     if WIN:threading.Thread(target=run_tray,args=(state,server,pairing_text),daemon=True).start()
     thread=threading.Thread(target=state.collect,daemon=True);thread.start()
     threading.Thread(target=state.hw_reader.run,args=(state,),daemon=True).start()
     try:server.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:pass
-    finally:state.stop.set();server.server_close()
+    finally:state.stop.set();state.notification_bridge.wake.set();server.server_close()
 
 if __name__=='__main__':main()

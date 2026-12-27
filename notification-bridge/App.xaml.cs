@@ -37,18 +37,77 @@ namespace DeskLink.NotificationBridge
             var refresh=new Button{Content="Refresh now",HorizontalAlignment=HorizontalAlignment.Stretch};refresh.Click+=async(s,e)=>{try{await Snapshot();UpdateStatus();}catch(Exception ex){status.Text=ex.Message;}};panel.Children.Add(refresh);
             Window.Current.Content=new ScrollViewer{Content=panel};Window.Current.Activate();
             // Use a light foreground refresh as well as the OS notification-change trigger.
-            timer?.Stop();timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(15)};timer.Tick+=async(s,e)=>{try{if(Enabled)await Snapshot();UpdateStatus();}catch(Exception ex){status.Text=ex.Message;}};timer.Start();
+            timer?.Stop();timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(15)};timer.Tick+=async(s,e)=>{try{if(Enabled)await Snapshot();}catch(Exception ex){status.Text=ex.Message;}};timer.Start();
             try{await Snapshot();UpdateStatus();}catch(Exception ex){status.Text=ex.Message;}
         }
-        void UpdateStatus(){if(status==null)return;status.Text=Enabled?"Windows access: "+listener.GetAccessStatus()+". Enable Windows notification mirroring in the DeskLink tray menu as well.":"Sharing is disabled.";}
+        // The host uses an execution alias with one fixed, non-interactive command.
+        // Do not construct or activate a window, request consent, or exit an
+        // already-open settings window during this activation.
+        protected override async void OnActivated(IActivatedEventArgs args)
+        {
+            if (!(args is CommandLineActivatedEventArgs command))
+            {
+                base.OnActivated(args);
+                return;
+            }
+            var operation = command.Operation;
+            var deferral = operation.GetDeferral();
+            try
+            {
+                if (!string.Equals((operation.Arguments ?? "").Trim(), "--refresh", StringComparison.Ordinal))
+                {
+                    operation.ExitCode = 2;
+                    return;
+                }
+                await Snapshot();
+                if (Enabled && UserNotificationListener.Current.GetAccessStatus() == UserNotificationListenerAccessStatus.Allowed)
+                    EnsureBackgroundTasks();
+                operation.ExitCode = 0;
+            }
+            catch (Exception) { operation.ExitCode = 1; }
+            finally { deferral.Complete(); }
+        }
+
+        static bool EnsureBackgroundTasks()
+        {
+            if (!Enabled || UserNotificationListener.Current.GetAccessStatus() != UserNotificationListenerAccessStatus.Allowed) return false;
+            var access = BackgroundExecutionManager.GetAccessStatus();
+            if (access == BackgroundAccessStatus.DeniedByUser ||
+                access == BackgroundAccessStatus.DeniedBySystemPolicy ||
+                access == BackgroundAccessStatus.Unspecified) return false;
+            var names = BackgroundTaskRegistration.AllTasks.Values.Select(task => task.Name).ToArray();
+            if (!names.Contains(TaskName))
+            {
+                var builder = new BackgroundTaskBuilder { Name = TaskName };
+                builder.SetTrigger(new UserNotificationChangedTrigger(NotificationKinds.Toast));
+                builder.Register();
+            }
+            if (!names.Contains(HeartbeatName))
+            {
+                var heartbeat = new BackgroundTaskBuilder { Name = HeartbeatName };
+                heartbeat.SetTrigger(new TimeTrigger(15, false));
+                heartbeat.Register();
+            }
+            return true;
+        }
+        void UpdateStatus()
+        {
+            if (status == null) return;
+            if (!Enabled) { status.Text = "Sharing is disabled."; return; }
+            var access = listener.GetAccessStatus();
+            var names = BackgroundTaskRegistration.AllTasks.Values.Select(task => task.Name).ToArray();
+            var background = names.Contains(TaskName) && names.Contains(HeartbeatName);
+            status.Text = "Windows access: " + access + ". " +
+                (background ? "Background refresh registered." : "Background refresh not registered. Enable notification access again if needed.") +
+                " Enable Windows notification mirroring in the DeskLink tray menu as well.";
+        }
         async Task Enable()
         {
             var access=await listener.RequestAccessAsync();if(access!=UserNotificationListenerAccessStatus.Allowed){ApplicationData.Current.LocalSettings.Values["enabled"]=false;await Snapshot();status.Text="Access not granted. Check Windows Settings > Privacy & security > Notifications.";return;}
             ApplicationData.Current.LocalSettings.Values["enabled"]=true;
             await Snapshot();try{
-                var background=await BackgroundExecutionManager.RequestAccessAsync();
-                if(background==BackgroundAccessStatus.DeniedByUser||background==BackgroundAccessStatus.DeniedBySystemPolicy||background==BackgroundAccessStatus.Unspecified){status.Text="Mirroring active while this app is open. Background execution was denied.";return;}
-                Unregister();var builder=new BackgroundTaskBuilder{Name=TaskName};builder.SetTrigger(new UserNotificationChangedTrigger(NotificationKinds.Toast));builder.Register();var heartbeat=new BackgroundTaskBuilder{Name=HeartbeatName};heartbeat.SetTrigger(new TimeTrigger(15,false));heartbeat.Register();status.Text="Notification mirror enabled. Background changes are handled by Windows.";
+                await BackgroundExecutionManager.RequestAccessAsync();
+                status.Text=EnsureBackgroundTasks()?"Notification mirror enabled. Background changes are handled by Windows.":"Mirroring active while this app is open. Background execution was denied.";
             }catch(Exception ex){status.Text="Foreground mirroring enabled. Background registration failed: "+ex.Message;}
         }
         static void Unregister(){foreach(var task in BackgroundTaskRegistration.AllTasks.Values.Where(t=>t.Name==TaskName||t.Name==HeartbeatName).ToArray())task.Unregister(true);}
@@ -62,6 +121,11 @@ namespace DeskLink.NotificationBridge
                 if(allowed){try{var all=await l.GetNotificationsAsync(NotificationKinds.Toast);foreach(var n in all.OrderByDescending(x=>x.CreationTime).Take(200)){
                     try{var binding=n.Notification.Visual.GetBinding(KnownNotificationBindings.ToastGeneric);if(binding==null)continue;var elements=binding.GetTextElements();var obj=new JsonObject();obj["id"]=JsonValue.CreateStringValue(n.Id+"-"+n.CreationTime.ToUnixTimeMilliseconds());obj["app"]=JsonValue.CreateStringValue(Trim(n.AppInfo.DisplayInfo.DisplayName,100));obj["title"]=JsonValue.CreateStringValue(Trim(elements.FirstOrDefault()?.Text,200));obj["body"]=JsonValue.CreateStringValue(Trim(string.Join("\n",elements.Skip(1).Select(t=>t.Text)),1000));obj["time"]=JsonValue.CreateStringValue(n.CreationTime.ToLocalTime().ToString("yyyy-MM-dd HH:mm"));items.Add(obj);}catch(Exception){/* one unreadable toast must not block the rest */}
                 }}catch(Exception){root["state"]=JsonValue.CreateStringValue("unavailable");items=new JsonArray();}}
+                if (!Enabled || l.GetAccessStatus()!=UserNotificationListenerAccessStatus.Allowed)
+                {
+                    root["state"]=JsonValue.CreateStringValue(Enabled?"denied":"disabled");
+                    items=new JsonArray();
+                }
                 root["items"]=items;var folder=ApplicationData.Current.LocalFolder;var temp=await folder.CreateFileAsync("notifications.tmp",CreationCollisionOption.ReplaceExisting);await FileIO.WriteTextAsync(temp,root.Stringify());await temp.RenameAsync("notifications.json",NameCollisionOption.ReplaceExisting);
             }finally{WriteGate.Release();}
         }

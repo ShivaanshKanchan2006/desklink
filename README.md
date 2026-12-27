@@ -37,7 +37,8 @@ flowchart LR
   Phone["Android companion<br/>Native Java"] <-->|"Pinned HTTPS · local network"| Host["Windows host<br/>Python + native tray"]
   Host --> Stats["Windows metrics / ASUS / GPU"]
   Host --> Controls["Shortcuts · input · media · files"]
-  Bridge["Optional UWP notification bridge"] -->|Local snapshot| Host
+  Host -->|Silent refresh request| Bridge["Optional UWP notification bridge"]
+  Bridge -->|Local snapshot| Host
   AI["Hermes / browser / automation"] -->|Local authenticated alerts| Host
 ```
 
@@ -60,6 +61,8 @@ Start-DeskLink-Tray.cmd
 ```
 
 Use `Start-DeskLink.cmd` instead for a console with pairing details. Run only one host, as your normal Windows user. The tray menu provides pairing information, optional feature permissions, transfer folder and startup settings.
+
+If the tray menu is unavailable, stop the host and use `Configure-DeskLink.cmd` to change permissions and start it again.
 
 ### 2. Android app
 
@@ -85,7 +88,7 @@ TCP 8765 serves the authenticated connection; UDP 8766 supports LAN discovery. A
 
 | Integration | Setup |
 | --- | --- |
-| Windows notification mirroring | [Build and configure the notification bridge](notification-bridge/README.md). The bridge uses Windows' notification permission and OS-managed background triggers. |
+| Windows notification mirroring | [Build and configure the notification bridge](notification-bridge/README.md). Once deployed and authorized, the bridge starts automatically with DeskLink when mirroring is enabled. Windows handles background notification changes. |
 | Hermes alerts | Run `Install-Hermes-Alerts.cmd`, then `hermes plugins enable desklink-alerts` and restart Hermes. |
 | ChatGPT web alerts | Run `Install-ChatGPT-Alerts.cmd` and load the temporary extension in Firefox/Zen as documented. Detection is experimental and does not cover ordinary desktop-app replies. |
 | Custom automation | Run `Test-DeskLink-Alert.cmd` to verify the AI inbox or use the local alert sender. |
@@ -124,7 +127,7 @@ host/                    Windows server, tray and hardware/control modules
 notification-bridge/     Optional UWP notification helper
 integrations/            Optional Hermes and browser integrations
 tests/                   Regression and browser-observer tests
-docs/                    Design concept and historical development notes
+docs/                    Design concept and device acceptance checklist
 *.cmd                    Windows setup and launch helpers
 ```
 
@@ -137,10 +140,10 @@ python -m unittest discover -s tests
 node --test tests/chatgpt-observer.test.js
 ```
 
-See [v0.10.1 validation](V10.1-VALIDATION.md), [v0.10.0 validation](V10-VALIDATION.md), and [historical development notes](docs/development-history.md) for implementation detail and device acceptance tests.
+See the [device acceptance checklist](docs/VALIDATION.md) for Windows, Android and integration smoke tests. Older release notes remain available in Git history.
 
 ## Project status
 
-Active development — native Android **v0.10.1**, Windows host **v0.10.0**, with the notification bridge's corrected UWP project identifier, Windows SDK target and manifest. The bridge has been reported to compile and launch on the author's Windows installation. Full end-to-end notification delivery and cross-device hardware behavior still require real-device validation.
+Active development — native Android **v0.10.1**, Windows host **v0.10.1**, notification bridge **v0.5.0.0**. The previous bridge was deployed on the author's Windows installation; the new automatic activation path requires one updated UWP deployment and real-device verification. Existing Android installations and pairing remain compatible.
 
 No open-source license has been selected for the DeskLink project. Third-party notices are retained, including the [Lucide icon license](android/third-party/LUCIDE-LICENSE.txt).

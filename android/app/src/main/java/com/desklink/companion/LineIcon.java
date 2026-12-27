@@ -67,7 +67,7 @@ final class LineIcon extends ImageView {
             case "star":return R.drawable.dl_star;
             case "mouse":return R.drawable.dl_mouse;
             case "scroll":return R.drawable.dl_scroll;
-            case "wifi":return R.drawable.dl_wifi;
+            case "wifi":return R.drawable.dl_network;
             case "close":return R.drawable.dl_close;
             default:return R.drawable.dl_app;
         }

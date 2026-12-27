@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3" xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest" IgnorableNamespaces="uap uap3 mp">
-  <Identity Name="DeskLink.NotificationBridge" Publisher="CN=DeskLink" Version="0.4.0.0" />
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3" xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5" xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest" IgnorableNamespaces="uap uap3 uap5 mp">
+  <Identity Name="DeskLink.NotificationBridge" Publisher="CN=DeskLink" Version="0.5.0.0" />
   <mp:PhoneIdentity PhoneProductId="3D3F0AA5-2E28-4E2A-9A5B-4CB261F4BBFE" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
   <Properties><DisplayName>DeskLink Notification Bridge</DisplayName><PublisherDisplayName>DeskLink</PublisherDisplayName><Logo>Assets\StoreLogo.png</Logo></Properties>
   <Dependencies><TargetDeviceFamily Name="Windows.Universal" MinVersion="10.0.17763.0" MaxVersionTested="10.0.19041.0" /></Dependencies>
   <Resources><Resource Language="en-us" /></Resources>
-  <Applications><Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="DeskLink.NotificationBridge.App"><uap:VisualElements DisplayName="DeskLink Notification Bridge" Description="Permissioned Windows notification mirror for DeskLink" BackgroundColor="#10141a" Square150x150Logo="Assets\Square150.png" Square44x44Logo="Assets\Square44.png"><uap:DefaultTile Wide310x150Logo="Assets\Wide310.png" /><uap:SplashScreen Image="Assets\Splash.png" /></uap:VisualElements></Application></Applications>
+  <Applications><Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="DeskLink.NotificationBridge.App"><uap:VisualElements DisplayName="DeskLink Notification Bridge" Description="Permissioned Windows notification mirror for DeskLink" BackgroundColor="#10141a" Square150x150Logo="Assets\Square150.png" Square44x44Logo="Assets\Square44.png"><uap:DefaultTile Wide310x150Logo="Assets\Wide310.png" /><uap:SplashScreen Image="Assets\Splash.png" /></uap:VisualElements>
+    <Extensions>
+      <uap5:Extension Category="windows.appExecutionAlias" Executable="$targetnametoken$.exe" EntryPoint="DeskLink.NotificationBridge.App">
+        <uap5:AppExecutionAlias><uap5:ExecutionAlias Alias="DeskLinkNotificationBridge.exe" /></uap5:AppExecutionAlias>
+      </uap5:Extension>
+    </Extensions>
+  </Application></Applications>
   <Capabilities><uap3:Capability Name="userNotificationListener" /></Capabilities>
 </Package>
