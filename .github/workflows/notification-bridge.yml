@@ -20,6 +20,12 @@ jobs:
       - name: Build distribution
         shell: powershell
         run: |
+          Get-ChildItem .\notification-bridge\*.ps1 | ForEach-Object {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) { throw ("PowerShell parse errors in " + $_.Name + ": " + ($errors -join "; ")) }
+          }
           & .\notification-bridge\build-bridge.ps1 -Output "$env:RUNNER_TEMP\desklink-dist"
       - name: Publish to private distribution branch
         shell: powershell
