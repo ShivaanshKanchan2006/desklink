@@ -5,7 +5,7 @@ Automated regressions run from the repository root with `python -m unittest disc
 ## Upgrade and smoke tests
 
 - Retain `%LOCALAPPDATA%\DeskLink` and the Android signing key. Stop the old host, update the source, start the tray host, and confirm pairing, shortcuts and profiles persist.
-- Build and deploy the updated [notification bridge](../notification-bridge/README.md). Grant consent once if required and enable Windows mirroring in the host tray.
+- Run setup to install the updated [notification bridge](../notification-bridge/README.md). Grant consent once if required and enable Windows mirroring in the host tray. Test a clean x64 Windows machine without Visual Studio, including a private Git sign-in, Developer Mode disabled/enabled, and rerunning setup without a redundant download. Verify bridge setup failure leaves the host usable.
 - Close the bridge window, stop and restart DeskLink, then generate a Windows toast. Confirm it appears in Android Inbox → Windows without manually starting the bridge. Confirm no persistent bridge window or console appears; check Task Manager and Windows background restrictions if needed. Dismiss the toast on Windows and confirm the mirror removes it.
 - Disable host mirroring and confirm the phone receives no Windows notification content; re-enable it and check automatic refresh. Disable sharing in the bridge itself and confirm its snapshot has no notification text. Check the missing-package and denied-permission paths.
 - Try tray startup at sign-in, manual IP changes and hotspot reconnection. If the tray fails, stop the host and run `Configure-DeskLink.cmd`.

@@ -51,7 +51,7 @@ flowchart LR
 
 ### 1. Windows host
 
-Requirements: Windows 10/11 and Python 3.10 or newer on the path.
+Requirements: Windows 10/11 and Python 3.10 or newer on the path. For the optional x64 notification bridge, Git access to the private repository and Windows Developer Mode are required for the unsigned development deployment.
 
 Clone this private repository with your authorized GitHub account, then run from its root:
 
@@ -59,6 +59,8 @@ Clone this private repository with your authorized GitHub account, then run from
 setup-host.cmd
 Start-DeskLink-Tray.cmd
 ```
+
+Setup automatically downloads and registers the prebuilt notification bridge when available; no local Visual Studio is required. Grant notification access once in the bridge settings if prompted. If bridge setup fails, other host features remain usable. See [notification bridge setup](notification-bridge/README.md).
 
 Use `Start-DeskLink.cmd` instead for a console with pairing details. Run only one host, as your normal Windows user. The tray menu provides pairing information, optional feature permissions, transfer folder and startup settings.
 
@@ -88,7 +90,7 @@ TCP 8765 serves the authenticated connection; UDP 8766 supports LAN discovery. A
 
 | Integration | Setup |
 | --- | --- |
-| Windows notification mirroring | [Build and configure the notification bridge](notification-bridge/README.md). Once deployed and authorized, the bridge starts automatically with DeskLink when mirroring is enabled. Windows handles background notification changes. |
+| Windows notification mirroring | [Automatic notification bridge setup](notification-bridge/README.md). Once deployed and authorized, the bridge starts automatically with DeskLink when mirroring is enabled. Windows handles background notification changes. |
 | Hermes alerts | Run `Install-Hermes-Alerts.cmd`, then `hermes plugins enable desklink-alerts` and restart Hermes. |
 | ChatGPT web alerts | Run `Install-ChatGPT-Alerts.cmd` and load the temporary extension in Firefox/Zen as documented. Detection is experimental and does not cover ordinary desktop-app replies. |
 | Custom automation | Run `Test-DeskLink-Alert.cmd` to verify the AI inbox or use the local alert sender. |
@@ -144,6 +146,6 @@ See the [device acceptance checklist](docs/VALIDATION.md) for Windows, Android a
 
 ## Project status
 
-Active development — native Android **v0.10.1**, Windows host **v0.10.1**, notification bridge **v0.5.0.0**. The previous bridge was deployed on the author's Windows installation; the new automatic activation path requires one updated UWP deployment and real-device verification. Existing Android installations and pairing remain compatible.
+Active development — native Android **v0.10.1**, Windows host **v0.10.1**, notification bridge **v0.6.0.0**. The setup script installs the CI-built bridge, with a command-line local build fallback when tooling is already available. Windows installation and automatic background activation require real-device verification. Existing Android installations and pairing remain compatible.
 
 No open-source license has been selected for the DeskLink project. Third-party notices are retained, including the [Lucide icon license](android/third-party/LUCIDE-LICENSE.txt).
