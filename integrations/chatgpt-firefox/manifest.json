@@ -1,0 +1,10 @@
+{
+  "manifest_version": 2,
+  "name": "DeskLink ChatGPT alerts",
+  "version": "0.1.0",
+  "description": "Locally notify DeskLink when a ChatGPT web response ends. No conversation text is transmitted.",
+  "browser_specific_settings": {"gecko":{"id":"chatgpt-alerts@desklink.local"}},
+  "permissions":["nativeMessaging"],
+  "background":{"scripts":["background.js"]},
+  "content_scripts":[{"matches":["https://chatgpt.com/*"],"js":["content.js"],"run_at":"document_idle"}]
+}
