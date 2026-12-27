@@ -68,14 +68,11 @@ If the tray menu is unavailable, stop the host and use `Configure-DeskLink.cmd` 
 
 ### 2. Android app
 
-Requirements: Android 8.0+ device; Android Studio, JDK 17, Android SDK Platform 35, compatible Gradle 8.9 and Android Gradle Plugin 8.7.3.
+**Download the ready-to-install APK from [GitHub Releases](https://github.com/ShivaanshKanchan2006/desklink/releases).** Builds are compiled, signed, verified and published automatically whenever Android source changes. The repository and downloads remain private; sign in with authorized access.
 
-1. Open the `android/` directory in Android Studio.
-2. Sync the project. If a wrapper is needed, run `gradle wrapper --gradle-version 8.9` in that directory with Gradle installed.
-3. Build a debug APK from Android Studio (or run `gradlew.bat assembleDebug` after generating the wrapper).
-4. Install `android/app/build/outputs/apk/debug/app-debug.apk` on the phone.
+Install the APK on Android 8.0 or newer, allowing installation from your chosen download app if Android asks. No Android Studio, JDK or Gradle is needed on the phone or laptop. Release previews use a temporary signing key if no permanent signing key has been configured. Android requires matching signing certificates for in-place upgrades; if your existing app uses a different key, export your layout and profiles first, then uninstall/reinstall and pair again. Future previews may also require reinstalling. Do not uninstall if you need to preserve app-only data.
 
-This repository contains source code, not a signed installer or prebuilt APK. To upgrade an existing installation, retain its signing key and install over the original app.
+**For maintainers:** the optional GitHub Actions secrets `ANDROID_SIGNING_KEYSTORE_BASE64`, `ANDROID_SIGNING_STORE_PASSWORD`, `ANDROID_SIGNING_KEY_ALIAS` and `ANDROID_SIGNING_KEY_PASSWORD` enable stable release signing. Store the keystore securely and never commit it. Configure the same key for future upgrades. Developers can build locally with JDK 17, Android SDK 35, Gradle 8.9 and Android Gradle Plugin 8.7.3 using `gradle :app:assembleRelease` in `android/` or Android Studio.
 
 ### 3. Pair your devices
 
