@@ -4,7 +4,7 @@
 
 **Turn a spare Android phone into a dedicated control panel for your Windows PC.**
 
-[![Version](https://img.shields.io/badge/version-0.10.1-7edfc3)](#project-status)
+[![Version](https://img.shields.io/badge/version-0.11.0-7edfc3)](#project-status)
 [![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4)](#quick-start)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84)](#quick-start)
 [![Local first](https://img.shields.io/badge/network-local%20first-475569)](#privacy--security)
@@ -49,22 +49,15 @@ flowchart LR
 
 ## Quick start
 
-### 1. Windows host
+### 1. Windows companion
 
-Requirements: Windows 10/11 and Python 3.10 or newer on the path. For the optional x64 notification bridge, Git access to the private repository and Windows Developer Mode are required for the unsigned development deployment.
+**Download [DeskLink.exe from GitHub Releases](https://github.com/ShivaanshKanchan2006/desklink/releases).** Close any previous DeskLink host, then double-click the executable on x64 Windows 10/11. It installs a per-user copy under `%LOCALAPPDATA%\DeskLink\bin` and starts in the system tray. Python, Git, Visual Studio and a separate setup script are not required. A repeat download updates that copy when the old host has been closed; existing pairing, shortcuts and settings are retained.
 
-Clone this private repository with your authorized GitHub account, then run from its root:
+Right-click the tray icon for pairing information, reset pairing, laptop permissions, transfer folder, startup and **Setup & integrations** (notification bridge, Hermes, Firefox/Zen alerts and a test notification). The optional bridge is bundled and setup is attempted automatically once per bundled version. Windows Developer Mode must already be enabled to register the unsigned bridge; retry from the tray if needed. Windows notification access still requires user consent. The core host works even if the bridge is unavailable.
 
-```bat
-setup-host.cmd
-Start-DeskLink-Tray.cmd
-```
+The executable is not Authenticode-signed. Verify the GitHub release checksum and trust the source before running it. Keep the installed executable path stable for startup and integrations.
 
-Setup automatically downloads and registers the prebuilt notification bridge when available; no local Visual Studio is required. Grant notification access once in the bridge settings if prompted. If bridge setup fails, other host features remain usable. See [notification bridge setup](notification-bridge/README.md).
-
-Use `Start-DeskLink.cmd` instead for a console with pairing details. Run only one host, as your normal Windows user. The tray menu provides pairing information, optional feature permissions, transfer folder and startup settings.
-
-If the tray menu is unavailable, stop the host and use `Configure-DeskLink.cmd` to change permissions and start it again.
+For developers, create a Python 3.10+ virtual environment, install `host/requirements.txt`, and run `python host/launcher.py --tray`. From a terminal, the packaged app supports `DeskLink.exe --configure` as a fallback if the tray is unavailable.
 
 ### 2. Android app
 
@@ -88,14 +81,14 @@ TCP 8765 serves the authenticated connection; UDP 8766 supports LAN discovery. A
 | Integration | Setup |
 | --- | --- |
 | Windows notification mirroring | [Automatic notification bridge setup](notification-bridge/README.md). Once deployed and authorized, the bridge starts automatically with DeskLink when mirroring is enabled. Windows handles background notification changes. |
-| Hermes alerts | Run `Install-Hermes-Alerts.cmd`, then `hermes plugins enable desklink-alerts` and restart Hermes. |
-| ChatGPT web alerts | Run `Install-ChatGPT-Alerts.cmd` and load the temporary extension in Firefox/Zen as documented. Detection is experimental and does not cover ordinary desktop-app replies. |
-| Custom automation | Run `Test-DeskLink-Alert.cmd` to verify the AI inbox or use the local alert sender. |
+| Hermes alerts | Select **Setup & integrations → Install Hermes alerts** in the tray, then `hermes plugins enable desklink-alerts` and restart Hermes. |
+| ChatGPT web alerts | Select **Setup & integrations → Install Firefox / Zen ChatGPT alerts** in the tray and load the temporary extension in Firefox/Zen as documented. Detection is experimental and does not cover ordinary desktop-app replies. |
+| Custom automation | Select **Send test AI notification** in the tray to verify the AI inbox or use the local alert sender. |
 
 Full setup, limitations and uninstall instructions are in [integrations/README.md](integrations/README.md).
 
 ```powershell
-.\.venv\Scripts\python.exe host\send_alert.py "Build finished" "Check the result on the laptop." --source Automation --level success
+DeskLink.exe --send-alert "Build finished" "Check the result on the laptop." --source Automation --level success
 ```
 
 ## Hardware and ASUS support
@@ -104,7 +97,7 @@ DeskLink uses Windows graphics counters and DXGI, with optional NVIDIA and Libre
 
 On compatible ASUS laptops, mode controls are opt-in and require verification. The Armoury Crate operating-mode interface is version dependent; firmware readback is used where supported. Turbo requires AC power. Some GPU modes require completing the change in Armoury Crate itself. DeskLink does not perform automatic reboots, process killing, overclocking or unsupported fan-curve writes.
 
-Run `Diagnose-ASUS.cmd` if supported sensors or modes are unavailable.
+If supported sensors or modes are unavailable, check Armoury Crate and ASUS System Control Interface; DeskLink displays unavailable data without guessing.
 
 ## Privacy & security
 
@@ -127,7 +120,7 @@ notification-bridge/     Optional UWP notification helper
 integrations/            Optional Hermes and browser integrations
 tests/                   Regression and browser-observer tests
 docs/                    Design concept and device acceptance checklist
-*.cmd                    Windows setup and launch helpers
+.github/workflows/       Automated Windows EXE, notification bridge and Android APK builds
 ```
 
 ## Development and testing
@@ -143,6 +136,6 @@ See the [device acceptance checklist](docs/VALIDATION.md) for Windows, Android a
 
 ## Project status
 
-Active development — native Android **v0.10.1**, Windows host **v0.10.1**, notification bridge **v0.6.0.0**. The setup script installs the CI-built bridge, with a command-line local build fallback when tooling is already available. Windows installation and automatic background activation require real-device verification. Existing Android installations and pairing remain compatible.
+Active development — native Android **v0.11.0**, Windows host **v0.11.0**, notification bridge **v0.6.0.0**. The Windows executable embeds the bridge and standalone host; release builds and installer self-tests are automated. Windows installation and automatic background activation require real-device verification. Existing Android installations and pairing remain compatible.
 
 No open-source license has been selected for the DeskLink project. Third-party notices are retained, including the [Lucide icon license](android/third-party/LUCIDE-LICENSE.txt).

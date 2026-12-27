@@ -23,7 +23,8 @@ def _send(kind, title, text, level, fields):
             return
         try:
             config = json.loads(Path(__file__).with_name("desklink.json").read_text(encoding="utf-8"))
-            args = [config["python"],config["sender"],title,text,"--source","Hermes","--level",level]
+            command = config.get("command") or [config["python"],config["sender"]]
+            args = command + [title,text,"--source","Hermes","--level",level]
             if key:args+=["--event-key",key]
             # Bounded, fire-and-forget process survives a one-shot CLI exit.
             proc = subprocess.Popen(args,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))

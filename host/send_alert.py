@@ -33,7 +33,7 @@ def publish(title, message="", source="Automation", level="info", event_key=None
     finally:
         conn.close()
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("title")
     p.add_argument("message")
@@ -41,7 +41,7 @@ def main():
     p.add_argument("--level",choices=["info","warning","error","success"],default="info")
     p.add_argument("--event-key")
     p.add_argument("--port",type=int)
-    opts=p.parse_args()
+    opts=p.parse_args(argv)
     publish(opts.title,opts.message,opts.source,opts.level,opts.event_key,opts.port)
     print("DeskLink event delivered")
 if __name__ == "__main__":

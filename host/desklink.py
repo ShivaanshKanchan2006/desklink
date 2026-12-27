@@ -33,7 +33,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
-VERSION = '0.10.1'
+VERSION = '0.11.0'
 DEFAULT_PORT = 8765
 WIN = os.name == 'nt'
 NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
@@ -165,6 +165,12 @@ class State:
             if self.config_path:atomic_json(self.config_path,updated)
             self.config.update(updated)
         if key=='notifications':self.notification_bridge.wake.set()
+    def reset_pairing(self):
+        with self.lock:
+            updated=dict(self.config)
+            updated['token']=secrets.token_urlsafe(32)
+            if self.config_path:atomic_json(self.config_path,updated)
+            self.config.update(updated)
     def remote_input(self,data):
         kind,args=validate_input(data)
         with self.input_lock:
@@ -570,11 +576,11 @@ def configure_console(state, read=None, write=None):
         try:state.set_feature(key,enable)
         except (OSError,ValueError) as exc:write(f'Could not save setting: {exc}')
 
-def main():
+def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--home',type=Path,default=HOME);parser.add_argument('--bind',default='0.0.0.0');parser.add_argument('--port',type=int)
     parser.add_argument('--tray',action='store_true');parser.add_argument('--configure',action='store_true',help='Configure local permissions, then start the host');parser.add_argument('--reset-pairing',action='store_true');parser.add_argument('--verbose',action='store_true')
-    args=parser.parse_args()
+    args=parser.parse_args(argv)
     if args.configure and args.tray:parser.error('--configure requires a console; do not combine with --tray')
     args.home.mkdir(parents=True,exist_ok=True)
     options={'level':logging.DEBUG if args.verbose else logging.WARNING}
@@ -592,12 +598,17 @@ def main():
     # server owns it, configuration is refused rather than overwriting settings.
     if args.configure and not configure_console(state):
         server.server_close();return
-    if args.reset_pairing:state.config.update(ensure_config(args.home,True))
+    if args.reset_pairing:state.reset_pairing()
     port=server.server_address[1]
     def pairing_text():return f"DeskLink {VERSION} — {config['name']}\n"+"\n".join(f"{ip}:{port} [{interface}]" for _,interface,ip in get_addresses())+f"\n\nPairing key: {config['token']}\nCertificate fingerprint: {pin}\nConfig: {args.home / 'config.json'}"
-    if not args.tray and sys.stdout is not None:print(pairing_text()+'\nKeep this window open. If the tray menu is unavailable, stop the host and run Configure-DeskLink.cmd.',flush=True)
+    if not args.tray and sys.stdout is not None:print(pairing_text()+'\nKeep this window open. If the tray menu is unavailable, stop the host and run DeskLink.exe --configure in a terminal.',flush=True)
     if WIN:threading.Thread(target=state.notification_bridge.run,daemon=True).start()
     threading.Thread(target=discovery_loop,args=(state,port,pin,args.bind),daemon=True).start()
+    if WIN and getattr(sys,'frozen',False):
+        try:
+            from tray import startup_enabled,set_startup
+            if startup_enabled():set_startup(True,state,server)
+        except OSError:LOG.warning('Could not migrate Windows startup registration')
     if WIN:threading.Thread(target=run_tray,args=(state,server,pairing_text),daemon=True).start()
     thread=threading.Thread(target=state.collect,daemon=True);thread.start()
     threading.Thread(target=state.hw_reader.run,args=(state,),daemon=True).start()

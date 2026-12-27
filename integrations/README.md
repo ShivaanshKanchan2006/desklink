@@ -4,11 +4,11 @@ DeskLink 0.10.0 can receive local automation events in Inbox → AI. The main ap
 
 ## Test first
 
-Run `Test-DeskLink-Alert.cmd` on the laptop. It should appear in Inbox → AI within the next refresh. Tap the top refresh button if desired. The test uses the same existing pinned TLS connection and host-only event endpoint as the integrations. For Android shade alerts, enable background alerts before running the test and wait for the service to establish its initial baseline.
+Choose **Setup & integrations → Send test AI notification** in the tray on the laptop. It should appear in Inbox → AI within the next refresh. Tap the top refresh button if desired. The test uses the same existing pinned TLS connection and host-only event endpoint as the integrations. For Android shade alerts, enable background alerts before running the test and wait for the service to establish its initial baseline.
 
 ## Hermes
 
-1. Keep DeskLink in its permanent installation directory. Run `Install-Hermes-Alerts.cmd` from that directory. It copies the small plugin into the current Hermes home (defaults to `~/.hermes/plugins/desklink-alerts`, honors `HERMES_HOME`).
+1. Keep DeskLink in its permanent installation directory. Choose **Setup & integrations → Install Hermes alerts** in the tray. It copies the small plugin into the current Hermes home (defaults to `~/.hermes/plugins/desklink-alerts`, honors `HERMES_HOME`).
 2. Run `hermes plugins enable desklink-alerts` in the same environment where you normally run Hermes.
 3. Restart Hermes CLI, Desktop or gateway as appropriate. Send a test request.
 
@@ -26,10 +26,10 @@ Reference: https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatg
 
 This is a separate, unsigned source add-on for Firefox-family browsers. It is not required for other DeskLink features.
 
-1. Run `Install-ChatGPT-Alerts.cmd`. This registers one fixed native messaging host under current-user Mozilla NativeMessagingHosts, without elevation. The host only accepts a fixed response-ended event and an opaque UUID. No credentials enter the browser extension.
-2. In Firefox or Zen, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select `integrations/chatgpt-firefox/manifest.json` in the extracted DeskLink directory.
+1. Choose **Setup & integrations → Install Firefox / Zen ChatGPT alerts** in the tray. This registers one fixed native messaging host under current-user Mozilla NativeMessagingHosts, without elevation. The host only accepts a fixed response-ended event and an opaque UUID. No credentials enter the browser extension.
+2. In Firefox or Zen, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select `manifest.json` under `%LOCALAPPDATA%\DeskLink\Integrations\chatgpt-firefox`.
 3. Open/reload chatgpt.com, send a new message and wait until the reply ends. The event should appear in Inbox → AI. Temporary add-ons must be reloaded after browser restart; Zen's compatibility and registry lookup need verification on the actual installation.
-4. Remove the temporary add-on to disable detection. Run `Install-ChatGPT-Alerts.cmd --remove` to remove the current-user native host registration.
+4. Remove the temporary add-on to disable detection. Choose **Remove ChatGPT native host** from the tray to remove the current-user native host registration.
 
 Only the presence/absence of generation controls and a new assistant-message element are observed, after a short settling delay. No chat text, prompt, response, conversation URL, message ID, account information, browser history or page data are transmitted. The completion event states a response **appears** to have finished: the web UI is undocumented and can change, interrupted requests or unsupported rendering states may be missed, and this does not cover the ChatGPT Windows app. Manual stop and observed navigation are suppressed. No browser automation, browser debugging port, account API token, server port or signing-security change is required.
 
@@ -37,10 +37,10 @@ Native messaging documentation: https://developer.mozilla.org/en-US/docs/Mozilla
 
 ## Other tools and scripts
 
-Use the standard-library-only sender from the Windows host:
+Use the installed executable from a terminal:
 
 ```powershell
-.\.venv\Scripts\python.exe host\send_alert.py "Build finished" "Check the result on the laptop." --source Automation --level success
+DeskLink.exe --send-alert "Build finished" "Check the result on the laptop." --source Automation --level success
 ```
 
 Values can be `info`, `warning`, `error`, or `success`. Supply `--event-key` with a stable opaque ID to suppress retries while the same source/key is in the bounded history. Only host-local authenticated requests may publish, over the original pinned TLS endpoint.

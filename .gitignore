@@ -39,3 +39,8 @@ Transfers/
 # Downloaded/generated notification bridge distribution
 notification-bridge/distribution/
 notification-bridge/AppPackages/
+
+# Local standalone executable build artifacts
+/dist/
+/build/
+*.spec

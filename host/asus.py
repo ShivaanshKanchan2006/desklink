@@ -181,7 +181,7 @@ class AsusReader:
         service=service_state()
         if not self.connect():
             return {'available':bool(service.get('armoury_service_available')),'diagnostics':self.diagnostics(),'source':None,**service,
-                    'reason':'ASUS driver and WMI interface unavailable. Run Diagnose-ASUS.cmd.'}
+                    'reason':'ASUS driver and WMI interface unavailable. Check ASUS System Control Interface and Armoury Crate.'}
         mode=self.read('operating_mode');eco=bounded(self.read('eco'),0,1);mux=bounded(self.read('mux'),0,1)
         gpu_mode='Ultimate' if mux==0 else 'Eco' if eco==1 else 'Standard' if eco==0 and mux==1 else None
         cpu=bounded(self.read('cpu_temp'),1,125)
@@ -194,7 +194,7 @@ class AsusReader:
                 'gpu_fan_rpm':gf*100 if gf is not None else None,
                 'gpu_modes':['Standard','Eco','Ultimate','Optimized'] if gpu_mode else [],
                 'source':('ASUS '+source) if source else None,'diagnostics':self.diagnostics(),
-                'reason':None if available else 'Driver detected but no supported readings. Run Diagnose-ASUS.cmd.'}
+                'reason':None if available else 'Driver detected but no supported readings. Check ASUS System Control Interface and Armoury Crate.'}
     def set_verified(self,key,value):
         request_packet('DEVS',key,value)
         result=self.call('DEVS',key,value)
@@ -229,7 +229,7 @@ class AsusControls:
         self.state.note_asus_change(patch)
         return {'ok':True,'message':message,'asus':patch}
     def apply(self,data):
-        if not self.state.feature('asus'):raise PermissionError('Enable ASUS controls in Configure-DeskLink.cmd or the Windows tray')
+        if not self.state.feature('asus'):raise PermissionError('Enable ASUS controls in the Windows tray')
         if not WINDOWS:raise ValueError('ASUS controls require Windows')
         kind=data.get('kind');value=data.get('value')
         if data.get('confirmed') is not True:raise ValueError('Confirm the mode change first')
@@ -283,7 +283,7 @@ class AsusControls:
                     reader.set_verified('eco',target)
                     return self.confirmed(value+' confirmed by firmware. Adapter detection may take a moment.',gpu_state(target,mux))
                 current=reader.read('operating_mode')
-                if current not in READABLE_MODES:raise ValueError('Operating-mode interface unavailable. Run Diagnose-ASUS.cmd on the laptop.')
+                if current not in READABLE_MODES:raise ValueError('Operating-mode interface unavailable. Check the mode in Armoury Crate on the laptop.')
                 if not self.state.feature('asus'):raise PermissionError('ASUS controls were disabled')
                 target=next(k for k,v in MODES.items() if v==value)
                 if current!=target:

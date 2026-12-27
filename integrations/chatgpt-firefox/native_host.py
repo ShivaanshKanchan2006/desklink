@@ -1,7 +1,8 @@
 """One-shot native messaging bridge; no commands or chat text accepted."""
 import json, struct, sys, re, os
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"host"))
+if not getattr(sys,"frozen",False):
+    sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"host"))
 from send_alert import publish
 
 def handle(message):

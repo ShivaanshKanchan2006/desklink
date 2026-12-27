@@ -4,27 +4,19 @@ DeskLink cannot read other Windows apps' notifications through ordinary Python o
 
 ## Automatic installation (no Visual Studio required)
 
-Run `setup-host.cmd` from the DeskLink project folder on x64 Windows 10/11. It installs the Python host dependencies and then installs the matching prebuilt bridge for your Windows account. GitHub Actions builds the UWP package on a Windows runner and publishes the private distribution to the [bridge-dist branch](https://github.com/ShivaanshKanchan2006/desklink/tree/bridge-dist). No IDE, local SDK, certificate import, or new Python dependency is needed.
+Download and run **DeskLink.exe** from [GitHub Releases](https://github.com/ShivaanshKanchan2006/desklink/releases). It contains the prebuilt x64 notification bridge, including its Microsoft runtime dependencies. On first launch it attempts the optional bridge installation in the background; retry from **Setup & integrations → Install / repair notification bridge** in the Windows tray, or run `DeskLink.exe --install-bridge` from a terminal. No separate Python, Git, IDE or SDK is needed.
 
-- Git must be installed for automatic download from the private repository; Git may ask you to sign in with an authorized GitHub account. If you downloaded a source ZIP or Git cannot authenticate, download `bridge.zip` and `bridge.json` from the authenticated distribution branch into `notification-bridge/distribution/` and rerun setup.
-- The installer validates the source fingerprint, ZIP checksum, architecture and package identity, installs missing Microsoft-signed frameworks, and registers the unpacked app in a persistent per-user folder.
-- Because this is a private, unsigned development package, **Windows Developer Mode must already be enabled** for the supported loose-app registration method. Enable it yourself only if you trust this source (Windows Settings → search for "Developer Mode"). Setup does not change system security policy, install a signing certificate, or elevate itself.
-- Open **DeskLink Notification Bridge** from Start if its settings do not open. Choose **Enable notification access**, grant Windows permission, and allow background execution if offered. Then enable Windows notification mirroring in the DeskLink tray. Existing notification consent may be retained on upgrades with the same package identity.
-- If the bridge build or registration fails, the main host still works; setup reports the reason instead of claiming the bridge is installed. Rerun setup to retry.
+Because the private bridge is an unsigned development package, Windows Developer Mode must already be enabled for loose-app registration. Enable it yourself in Windows Settings only if you trust this source. Setup does not change security policy, install a signing certificate or elevate itself. If registration fails, the main DeskLink features still work.
 
-For a bridge-only repair/update from the repository root:
+Open the bridge from Start if necessary, choose **Enable notification access**, grant Windows permission, and allow background execution if offered. Enable Windows notification mirroring in the DeskLink tray. Existing notification permission may be retained when upgrading with the same package identity.
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\notification-bridge\install-bridge.ps1
-```
-
-The execution policy flag applies to that PowerShell process only; it does not change system policy. If a matching distribution is not yet published and the existing UWP MSBuild tooling and Windows SDK 10.0.26100.0 are already installed, setup tries the included command-line builder; no tools are automatically downloaded. For maintainers, run `notification-bridge/build-bridge.ps1 -Output <folder>` or dispatch the **Build notification bridge** GitHub Actions workflow. A failed or pending workflow cannot supply an updated distribution.
+For developers, the source-only `build-bridge.ps1 -Output <folder>` and `install-bridge.ps1 -Distribution <folder>` remain available; the private distribution branch also contains the CI-built package. The Windows build workflow compiles and embeds the matching bridge rather than downloading it at runtime.
 
 ## Automatic startup and background operation
 
 After installing v0.6.0.0 or later, run DeskLink normally (console or tray). If Windows notification mirroring is enabled, the host activates the registered `DeskLinkNotificationBridge.exe` execution alias with the fixed `--refresh` command. The bridge refreshes its local snapshot and checks its existing background task registrations without opening its settings UI or requesting consent. Windows then handles toast changes and a 15-minute heartbeat; no separate continuously running polling service is required. DeskLink retries missing, stale or unreadable snapshots at most once every five minutes. If sharing is denied or disabled, it does not retry automatically until mirroring is re-enabled or DeskLink is restarted.
 
-For a previous installation, close the old bridge and stop DeskLink, pull the updated source, rerun `setup-host.cmd` to install the updated bridge (same package identity), and restart the host. No Android rebuild or pairing reset is necessary. You can also enable **Start with Windows** in the DeskLink tray menu to launch the host at sign-in.
+For a previous installation, close the old bridge and stop DeskLink, pull the updated source, run the updated DeskLink.exe and choose Install / repair notification bridge (same package identity), and restart the host. No Android rebuild or pairing reset is necessary. You can also enable **Start with Windows** in the DeskLink tray menu to launch the host at sign-in.
 
 If the bridge is not detected, check Windows Settings → Apps → Advanced app settings → App execution aliases for the DeskLink notification bridge alias. Open the bridge from Start once to check consent and use **Refresh now** if necessary. You can test the background command directly from PowerShell:
 
