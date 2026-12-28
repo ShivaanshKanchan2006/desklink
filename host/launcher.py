@@ -23,6 +23,17 @@ def self_test():
             if not (root / name).is_file():
                 raise RuntimeError("Bundled file missing: " + name)
     from desklink import VERSION
+    # Exercise the packaged Windows icon path, without launching the shortcut.
+    if os.name == "nt":
+        import tempfile
+        from shortcut_icons import icon_for_action
+        with tempfile.TemporaryDirectory() as td:
+            link = Path(td) / "DeskLink icon check.lnk"
+            shortcut = win32com.client.Dispatch("WScript.Shell").CreateShortcut(str(link))
+            shortcut.TargetPath = str(Path(os.environ["SystemRoot"]) / "System32" / "cmd.exe")
+            shortcut.Save()
+            if not icon_for_action({"kind":"open","editor":{"type":"app"},"target":str(link)}):
+                raise RuntimeError("Windows shortcut icon extraction self-test failed")
     print(json.dumps({"version": VERSION, "frozen": tools.FROZEN, "ok": True}))
 
 

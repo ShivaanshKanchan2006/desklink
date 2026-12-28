@@ -55,6 +55,7 @@ def build_action(data,app_catalog,previous=None,actions=None):
     if not isinstance(kind,str):raise ValueError('Choose a shortcut type')
     ident=previous['id'] if previous else 'custom-'+secrets.token_hex(8)
     action={'id':ident,'name':name.strip(),'icon':icon,'confirm':data.get('confirm') is True,'custom':True,'editor':{'type':kind}}
+    if kind in ('app','website') and isinstance(data.get('auto_icon'),bool):action['auto_icon']=data['auto_icon']
     context=data.get('context','')
     if not isinstance(context,str) or len(context)>100 or (context and not re.fullmatch(r'[A-Za-z0-9_. -]+\.exe',context,re.I)):raise ValueError('Context must be a Windows process name, e.g. Code.exe')
     if context:action['context']=context.casefold()

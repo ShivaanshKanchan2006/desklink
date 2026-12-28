@@ -93,7 +93,7 @@ final class Connection {
     }
     static final class HttpError extends Exception {final int status;HttpError(int status,String message){super(message);this.status=status;}}
     private JSONObject request(String path,JSONObject data) throws Exception {
-        HttpsURLConnection conn=open(path,path.equals("/api/asus")?15000:path.contains("fresh=1")?8000:4500);
+        HttpsURLConnection conn=open(path,path.equals("/api/asus")?15000:path.contains("fresh=1")||path.startsWith("/api/shortcut-icon?")?8000:4500);
         try{
             if(data!=null){byte[] payload=data.toString().getBytes(StandardCharsets.UTF_8);conn.setRequestMethod("POST");conn.setDoOutput(true);conn.setRequestProperty("Content-Type","application/json");conn.setFixedLengthStreamingMode(payload.length);try(java.io.OutputStream out=conn.getOutputStream()){out.write(payload);}}
             int status=conn.getResponseCode();InputStream input=status>=400?conn.getErrorStream():conn.getInputStream();ByteArrayOutputStream buf=new ByteArrayOutputStream();

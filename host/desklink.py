@@ -24,6 +24,7 @@ from hardware import HardwareReader
 from asus import AsusControls
 from extras import ProcessSampler, volume, media_session
 from shortcuts import Manager, keyboard_send, action_digest
+from shortcut_icons import icon_for_action
 from companion import FEATURES, Transfers, discovery_loop, foreground_program, validate_input, send_input, clipboard_read, clipboard_write, notification_snapshot, MAX_FILE
 from tray import run_tray, FEATURE_LABELS
 from notification_bridge import NotificationBridge
@@ -33,7 +34,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
-VERSION = '0.11.0'
+VERSION = '0.13.0'
 DEFAULT_PORT = 8765
 WIN = os.name == 'nt'
 NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
@@ -233,7 +234,7 @@ class State:
     def public_actions(self):
         with self.lock:return self._public_actions()
     def _public_actions(self):
-        return [{k:a[k] for k in ('id','name','icon','confirm','custom','editor','context') if k in a} for a in self.actions.values()]
+        return [{k:a[k] for k in ('id','name','icon','confirm','custom','editor','context','auto_icon') if k in a} for a in self.actions.values()]
     def health_alert(self,key,active,title,message):
         if active and key not in self.thresholds:
             self.thresholds.add(key)
@@ -463,6 +464,12 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:self.respond(400,{'error':str(exc)})
             except OSError:self.close_connection=True
             finally:self.state.transfers.download_slots.release()
+        elif path=='/api/shortcut-icon':
+            ident=parse_qs(urlparse(self.path).query).get('id',[''])[0]
+            with self.state.lock:action=self.state.actions.get(ident)
+            # No arbitrary path or URL accepted by this endpoint.
+            data=icon_for_action(action) if action else None
+            self.respond(200,{'png':data}) if data else self.respond(404,{'error':'Icon unavailable'})
         elif path=='/api/catalog':self.respond(200,{'apps':self.state.shortcut_manager.list_apps()})
         elif path.startswith('/api/approval/'):
             try:self.respond(200,self.state.shortcut_manager.approval(path.rsplit('/',1)[-1]))

@@ -71,6 +71,25 @@ class HostTests(unittest.TestCase):
         self.assertEqual(self.call('/api/shortcuts/delete',{'id':'test'})[0],400)
         self.assertEqual(self.call('/api/shortcuts/delete',{'id':aid})[0],200)
         self.assertFalse(any(a['id']==aid for a in self.call('/api/status')[1]['actions']))
+    def test_shortcut_icon_endpoint_authenticated_saved_id_only(self):
+        from unittest.mock import patch
+        with patch('desklink.icon_for_action', return_value='png') as extract:
+            self.assertEqual(self.call('/api/shortcut-icon?id=test',token=False)[0],401)
+            self.assertEqual(self.call('/api/shortcut-icon?path=C:/Windows/test.exe')[0],404)
+            self.assertEqual(self.call('/api/shortcut-icon?id=not-configured')[0],404)
+            extract.assert_not_called()
+            self.assertEqual(self.call('/api/shortcut-icon?id=test'),(200,{'png':'png'}))
+            extract.assert_called_once_with(self.state.actions['test'])
+    def test_auto_icon_preference_persisted_and_public(self):
+        payload={'name':'Auto icon','icon':'globe','type':'website','target':'https://example.com','auto_icon':True}
+        code,data=self.call('/api/shortcuts/save',payload);self.assertEqual(code,200)
+        aid=data['id']
+        try:
+            action=next(a for a in self.call('/api/status')[1]['actions'] if a['id']==aid)
+            self.assertIs(action['auto_icon'],True)
+            self.assertEqual(self.call('/api/shortcuts/save',{**payload,'id':aid,'auto_icon':False})[0],200)
+            self.assertIs(self.state.actions[aid]['auto_icon'],False)
+        finally:self.call('/api/shortcuts/delete',{'id':aid})
     def test_clear_requires_confirmation(self):
         self.assertEqual(self.call('/api/events/clear',{})[0],409)
         self.assertEqual(self.call('/api/events/clear',{'confirmed':True})[0],200)

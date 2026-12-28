@@ -4,7 +4,7 @@
 
 **Turn a spare Android phone into a dedicated control panel for your Windows PC.**
 
-[![Version](https://img.shields.io/badge/version-0.11.0-7edfc3)](#project-status)
+[![Version](https://img.shields.io/badge/version-0.13.0-7edfc3)](#project-status)
 [![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4)](#quick-start)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84)](#quick-start)
 [![Local first](https://img.shields.io/badge/network-local%20first-475569)](#privacy--security)
@@ -95,6 +95,8 @@ DeskLink.exe --send-alert "Build finished" "Check the result on the laptop." --s
 
 DeskLink uses Windows graphics counters and DXGI, with optional NVIDIA and LibreHardwareMonitor readings. Missing or inaccessible measurements remain unavailable rather than being fabricated. Support depends on hardware, drivers, power state and firmware.
 
+Custom app and website shortcuts can use automatic artwork. The Android app requests a saved app’s icon from the paired Windows host; HTTPS website icons are retrieved directly from the website without sending pairing credentials. Missing, unsupported, or inaccessible artwork falls back to the selected icon.
+
 On compatible ASUS laptops, mode controls are opt-in and require verification. The Armoury Crate operating-mode interface is version dependent; firmware readback is used where supported. Turbo requires AC power. Some GPU modes require completing the change in Armoury Crate itself. DeskLink does not perform automatic reboots, process killing, overclocking or unsupported fan-curve writes.
 
 If supported sensors or modes are unavailable, check Armoury Crate and ASUS System Control Interface; DeskLink displays unavailable data without guessing.
@@ -136,6 +138,6 @@ See the [device acceptance checklist](docs/VALIDATION.md) for Windows, Android a
 
 ## Project status
 
-Active development — native Android **v0.11.0**, Windows host **v0.11.0**, notification bridge **v0.6.0.0**. The Windows executable embeds the bridge and standalone host; release builds and installer self-tests are automated. Windows installation and automatic background activation require real-device verification. Existing Android installations and pairing remain compatible.
+Active development — native Android **v0.13.0**, Windows host **v0.13.0**, notification bridge **v0.6.0.0**. The Windows executable embeds the bridge and standalone host; release builds and installer self-tests are automated. Windows installation and automatic background activation require real-device verification. Existing Android installations and pairing remain compatible.
 
 No open-source license has been selected for the DeskLink project. Third-party notices are retained, including the [Lucide icon license](android/third-party/LUCIDE-LICENSE.txt).
