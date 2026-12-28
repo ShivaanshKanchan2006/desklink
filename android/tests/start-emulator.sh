@@ -17,13 +17,19 @@ sdkmanager "$image"
 # An explicit path and a known hardware profile avoid interactive defaults.
 printf 'no\n' | avdmanager create avd --force --name "$name" --package "$image" --path "$avd" --device pixel_6
 test -s "$avd/config.ini"
+# A disposable smoke-test device needs far less than the Pixel profile's
+# default 6 GiB data allocation. Leave room for the SDK and build outputs.
+sed -i '/^disk.dataPartition.size[[:space:]]*=/d; /^hw.sdCard[[:space:]]*=/d' "$avd/config.ini"
+printf '\ndisk.dataPartition.size=3G\nhw.sdCard=no\n' >> "$avd/config.ini"
+df -h "$avd"
+grep -E '^(disk.dataPartition.size|hw.sdCard)=' "$avd/config.ini"
 # Older/newer SDK command line tools can choose a different registry directory.
 # Register the actual directory in the exact registry the emulator will read.
 printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$avd" > "$ANDROID_AVD_HOME/$name.ini"
 listed="$(emulator -list-avds)"
 printf 'Registered AVDs:\n%s\n' "$listed"
 grep -Fxq "$name" <<< "$listed"
-emulator -avd "$name" -port 5554 -accel on -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$log" 2>&1 &
+emulator -avd "$name" -port 5554 -accel on -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect > "$log" 2>&1 &
 emu_pid=$!
 cleanup() {
   local rc=$?
