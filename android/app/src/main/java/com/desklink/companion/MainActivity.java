@@ -81,18 +81,23 @@ public class MainActivity extends Activity {
         boolean black=Connection.prefs(this).getBoolean("amoled",false);
         DeskTheme theme=new DeskTheme(black);BG=theme.bg;CARD=theme.card;PANEL=theme.panel;BORDER=theme.border;
         landscape=getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE;
-        getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);getWindow().setNavigationBarColor(android.graphics.Color.TRANSPARENT);
-        if(Build.VERSION.SDK_INT>=28){WindowManager.LayoutParams attrs=getWindow().getAttributes();attrs.layoutInDisplayCutoutMode=Build.VERSION.SDK_INT>=30?WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS:WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;getWindow().setAttributes(attrs);}
-        if(Build.VERSION.SDK_INT>=30){getWindow().setDecorFitsSystemWindows(false);android.view.WindowInsetsController controller=getWindow().getInsetsController();if(controller!=null){if(landscape)controller.hide(WindowInsets.Type.statusBars());else controller.show(WindowInsets.Type.statusBars());controller.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);}}
-        else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|(landscape?View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY:0));
-        root=col();root.setBackground(Glass.wallpaper(black));setContentView(root);
-        root.setOnApplyWindowInsetsListener((v,insets)->{if(Build.VERSION.SDK_INT>=30){android.graphics.Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());android.graphics.Insets ime=insets.getInsets(WindowInsets.Type.ime());v.setPadding(i.left,i.top,i.right,Math.max(i.bottom,ime.bottom));}else{int left=insets.getSystemWindowInsetLeft(),top=insets.getSystemWindowInsetTop(),right=insets.getSystemWindowInsetRight(),bottom=insets.getSystemWindowInsetBottom();if(Build.VERSION.SDK_INT>=28&&insets.getDisplayCutout()!=null){android.view.DisplayCutout cut=insets.getDisplayCutout();left=Math.max(left,cut.getSafeInsetLeft());top=Math.max(top,cut.getSafeInsetTop());right=Math.max(right,cut.getSafeInsetRight());bottom=Math.max(bottom,cut.getSafeInsetBottom());}v.setPadding(left,top,right,bottom);}return insets;});root.requestApplyInsets();
+        root=col();root.setBackground(Glass.wallpaper(black));
+        root.setOnApplyWindowInsetsListener((v,insets)->{if(Build.VERSION.SDK_INT>=30){android.graphics.Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());android.graphics.Insets ime=insets.getInsets(WindowInsets.Type.ime());v.setPadding(i.left,i.top,i.right,Math.max(i.bottom,ime.bottom));}else{int left=insets.getSystemWindowInsetLeft(),top=insets.getSystemWindowInsetTop(),right=insets.getSystemWindowInsetRight(),bottom=insets.getSystemWindowInsetBottom();if(Build.VERSION.SDK_INT>=28&&insets.getDisplayCutout()!=null){android.view.DisplayCutout cut=insets.getDisplayCutout();left=Math.max(left,cut.getSafeInsetLeft());top=Math.max(top,cut.getSafeInsetTop());right=Math.max(right,cut.getSafeInsetRight());bottom=Math.max(bottom,cut.getSafeInsetBottom());}v.setPadding(left,top,right,bottom);}return insets;});
         int margin=landscape?16:9;
         header=col();header.setPadding(dp(margin),dp(5),dp(margin),dp(5));add(root,header);
         pageHost=new FrameLayout(this);root.addView(pageHost,new LinearLayout.LayoutParams(-1,0,1));
         nav=row();nav.setGravity(Gravity.CENTER);nav.setPadding(dp(5),dp(4),dp(5),dp(4));nav.setBackground(outlined(CARD,landscape?22:20));
         LinearLayout.LayoutParams dock=new LinearLayout.LayoutParams(-1,-2);dock.setMargins(dp(margin),dp(4),dp(margin),dp(7));root.addView(nav,dock);
         renderNav();render(false);
+        setContentView(root);
+        View attachedRoot=root;
+        attachedRoot.post(()->{if(root!=attachedRoot||isDestroyed())return;configureWindow();attachedRoot.requestApplyInsets();});
+    }
+    private void configureWindow(){
+        getWindow().setStatusBarColor(Color.TRANSPARENT);getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        if(Build.VERSION.SDK_INT>=28){WindowManager.LayoutParams attrs=getWindow().getAttributes();attrs.layoutInDisplayCutoutMode=Build.VERSION.SDK_INT>=30?WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS:WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;getWindow().setAttributes(attrs);}
+        if(Build.VERSION.SDK_INT>=30){getWindow().setDecorFitsSystemWindows(false);android.view.WindowInsetsController controller=getWindow().getInsetsController();if(controller!=null){if(landscape)controller.hide(WindowInsets.Type.statusBars());else controller.show(WindowInsets.Type.statusBars());controller.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);}}
+        else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|(landscape?View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY:0));
     }
     private void renderNav(){
         nav.removeAllViews();inboxNavLabel=null;nav.setVisibility(connection==null?View.GONE:View.VISIBLE);
@@ -106,7 +111,7 @@ public class MainActivity extends Activity {
             if(p.equals("Inbox"))inboxNavLabel=label;b.setContentDescription(p);b.setSelected(selected);b.setFocusable(true);b.setOnClickListener(v->showPage(p));weighted(nav,b,i==pages.length-1?0:3);
         }updateInboxBadge();
     }
-    private void showPage(String p){boolean changed=!page.equals(p);if(!page.equals(p)&&p.equals("Shortcuts"))shortcutQuery="";if(!page.equals(p)){handler.removeCallbacks(poll);if(active)handler.postDelayed(poll,250);}if(controlPanel!=null&&!p.equals("Control"))controlPanel.pause();if(p.equals("System"))extraAt=0;if(page.equals("System")&&!p.equals("System")&&historyMinutes!=0){historyMinutes=0;historyPoints=new JSONArray();applyHistory();metricTime=0;}page=p;renderNav();render(false);if(changed)Glass.enter(content);scroll.scrollTo(0,0);refresh();if(p.equals("Home"))refreshHomeAudio(true);}
+    private void showPage(String p){boolean changed=!page.equals(p);if(!page.equals(p)&&p.equals("Shortcuts"))shortcutQuery="";if(!page.equals(p)){handler.removeCallbacks(poll);if(active)handler.postDelayed(poll,250);}if(controlPanel!=null&&!p.equals("Control"))controlPanel.pause();if(p.equals("System"))extraAt=0;if(page.equals("System")&&!p.equals("System")&&historyMinutes!=0){historyMinutes=0;historyPoints=new JSONArray();applyHistory();metricTime=0;}page=p;renderNav();render(false);if(changed)Glass.enter(content);if(scroll!=null)scroll.scrollTo(0,0);refresh();if(p.equals("Home"))refreshHomeAudio(true);}
     private boolean hasV2(){return status!=null&&!status.optString("version").startsWith("0.1.");}
     private boolean hasV3(){return status!=null&&status.optJSONObject("features")!=null;}
     private boolean feature(String key){JSONObject f=status==null?null:status.optJSONObject("features");return f!=null&&f.optBoolean(key);}
@@ -218,12 +223,12 @@ public class MainActivity extends Activity {
     }
     private void render(boolean preserve){
         int previous=preserve&&scroll!=null?scroll.getScrollY():0,leftY=preserve&&leftPaneScroll!=null?leftPaneScroll.getScrollY():0,rightY=preserve&&rightPaneScroll!=null?rightPaneScroll.getScrollY():0;
-        leftPaneScroll=rightPaneScroll=null;pageHost.removeAllViews();content=col();content.setFocusableInTouchMode(true);content.setDescendantFocusability(android.view.ViewGroup.FOCUS_BEFORE_DESCENDANTS);int margin=landscape?16:9;content.setPadding(dp(margin+2),dp(3),dp(margin+2),dp(8));scroll=paneScroll(content);
-        if(splitPage()){scroll.removeView(content);pageHost.addView(content,new FrameLayout.LayoutParams(-1,-1));}else pageHost.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
+        leftPaneScroll=rightPaneScroll=null;pageHost.removeAllViews();content=col();content.setFocusableInTouchMode(true);content.setDescendantFocusability(android.view.ViewGroup.FOCUS_BEFORE_DESCENDANTS);int margin=landscape?16:9;content.setPadding(dp(margin+2),dp(3),dp(margin+2),dp(8));scroll=null;
+        if(splitPage()){pageHost.addView(content,new FrameLayout.LayoutParams(-1,-1));}else{scroll=paneScroll(content);pageHost.addView(scroll,new FrameLayout.LayoutParams(-1,-1));}
         content.requestFocus();metricBlock=null;activityBlock=null;homeVolumeBar=null;homeVolumeLabel=null;homeBatteryLabel=null;volumeDragging=false;boundMetrics=null;metricUpdates.clear();renderHeader();if(connection==null){if(page.equals("Settings"))pairForm();else emptyPair();return;}
         if(!online&&!page.equals("Settings")){LinearLayout c=card();add(c,text("Laptop unavailable",14,ORANGE,true));space(c,5);add(c,text(error.isEmpty()?"Attempting to reconnect…":error,12,MUTED,false));space(c,8);add(c,button("Change address",PANEL,TEXT,()->changeAddress()));add(content,c);space(content,12);}
         switch(page){case "System":system();break;case "Shortcuts":shortcuts();break;case "Inbox":inbox();break;case "Control":control();break;case "Settings":settings();break;default:home();}
-        ScrollView whole=scroll,lp=leftPaneScroll,rp=rightPaneScroll;whole.post(()->whole.scrollTo(0,previous));if(lp!=null)lp.post(()->lp.scrollTo(0,leftY));if(rp!=null)rp.post(()->rp.scrollTo(0,rightY));
+        ScrollView whole=scroll,lp=leftPaneScroll,rp=rightPaneScroll;if(whole!=null)whole.post(()->whole.scrollTo(0,previous));if(lp!=null)lp.post(()->lp.scrollTo(0,leftY));if(rp!=null)rp.post(()->rp.scrollTo(0,rightY));
     }
     private void emptyPair(){space(content,24);LinearLayout c=card();add(c,text("Your laptop, at a glance.",25,TEXT,true));space(c,10);add(c,text("Connect DeskLink on Windows to see live system metrics, use shortcuts and receive alerts.",15,MUTED,false));space(c,18);add(c,button("Connect laptop",MINT,BG,()->showPage("Settings")));add(content,c);}
     private EditText field(String hint,String initial,int inputType){EditText e=new EditText(this);e.setSingleLine();e.setTextSize(14);e.setTextColor(TEXT);e.setHintTextColor(MUTED);e.setHint(hint);e.setText(initial);e.setInputType(inputType);e.setSelectAllOnFocus(false);e.setPadding(dp(13),dp(12),dp(13),dp(12));e.setBackground(outlined(BG,10));return e;}
