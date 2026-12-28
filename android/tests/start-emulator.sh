@@ -66,5 +66,12 @@ while (( SECONDS < deadline )); do
   sleep 3
 done
 if (( SECONDS >= deadline )); then echo "Emulator boot timed out" >&2; exit 1; fi
-timeout 10 adb shell input keyevent 82
+# Boot completion can precede input/keyguard readiness on loaded runners.
+unlocked=false
+for attempt in 1 2 3 4; do
+  if timeout 30 adb shell input keyevent 82; then unlocked=true; break; fi
+  echo "Waiting for Android input service (attempt $attempt)"
+  sleep 3
+done
+if [[ "$unlocked" != true ]]; then echo "Android input service did not become ready" >&2; exit 1; fi
 bash android/tests/launch-smoke.sh "$apk"
