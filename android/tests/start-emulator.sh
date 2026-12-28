@@ -13,6 +13,22 @@ log="$RUNNER_TEMP/emulator.log"
 mkdir -p "$ANDROID_AVD_HOME"
 test -c /dev/kvm
 sudo chmod a+rw /dev/kvm
+# This runs only on a disposable GitHub-hosted Ubuntu job, after APK compilation.
+# The emulator reserves a minimum data image even if a smaller size is configured.
+# Reclaim unused platform SDKs rather than disabling runtime testing.
+if [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_OS:-}" == Linux ]]; then
+  rm -f "$RUNNER_TEMP/gradle-8.9-bin.zip"
+  for unused in /usr/share/dotnet /opt/ghc "$ANDROID_HOME/ndk" /usr/local/share/boost; do
+    available_kib="$(df -Pk "$ANDROID_AVD_HOME" | awk 'NR==2 {print $4}')"
+    # Aim for headroom both for the system-image download and emulator data.
+    if (( available_kib >= 18*1024*1024 )); then break; fi
+    if [[ -d "$unused" ]]; then
+      echo "Reclaiming unneeded hosted-runner SDK: $unused"
+      sudo rm -rf -- "$unused"
+    fi
+  done
+fi
+df -h "$ANDROID_AVD_HOME"
 sdkmanager "$image"
 # An explicit path and a known hardware profile avoid interactive defaults.
 printf 'no\n' | avdmanager create avd --force --name "$name" --package "$image" --path "$avd" --device pixel_6
