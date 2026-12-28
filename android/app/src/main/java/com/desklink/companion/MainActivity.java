@@ -82,7 +82,30 @@ public class MainActivity extends Activity {
         DeskTheme theme=new DeskTheme(black);BG=theme.bg;CARD=theme.card;PANEL=theme.panel;BORDER=theme.border;
         landscape=getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE;
         root=col();root.setBackground(Glass.wallpaper(black));
-        root.setOnApplyWindowInsetsListener((v,insets)->{if(Build.VERSION.SDK_INT>=30){android.graphics.Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());android.graphics.Insets ime=insets.getInsets(WindowInsets.Type.ime());v.setPadding(i.left,i.top,i.right,Math.max(i.bottom,ime.bottom));}else{int left=insets.getSystemWindowInsetLeft(),top=insets.getSystemWindowInsetTop(),right=insets.getSystemWindowInsetRight(),bottom=insets.getSystemWindowInsetBottom();if(Build.VERSION.SDK_INT>=28&&insets.getDisplayCutout()!=null){android.view.DisplayCutout cut=insets.getDisplayCutout();left=Math.max(left,cut.getSafeInsetLeft());top=Math.max(top,cut.getSafeInsetTop());right=Math.max(right,cut.getSafeInsetRight());bottom=Math.max(bottom,cut.getSafeInsetBottom());}v.setPadding(left,top,right,bottom);}return insets;});
+        root.setOnApplyWindowInsetsListener((v,insets)->{
+            // The physical top of a phone is a side in landscape. Reserving
+            // the entire camera-cutout strip there wastes useful screen space.
+            // Keep real navigation/IME insets and portrait cutout protection.
+            if(Build.VERSION.SDK_INT>=30){
+                android.graphics.Insets bars=insets.getInsets(landscape?WindowInsets.Type.navigationBars()|WindowInsets.Type.captionBar():WindowInsets.Type.systemBars());
+                android.graphics.Insets cut=insets.getInsets(WindowInsets.Type.displayCutout());
+                android.graphics.Insets ime=insets.getInsets(WindowInsets.Type.ime());
+                v.setPadding(landscape?bars.left:Math.max(bars.left,cut.left),Math.max(bars.top,cut.top),
+                        landscape?bars.right:Math.max(bars.right,cut.right),Math.max(Math.max(bars.bottom,cut.bottom),ime.bottom));
+            }else{
+                int left=insets.getSystemWindowInsetLeft(),top=insets.getSystemWindowInsetTop(),right=insets.getSystemWindowInsetRight(),bottom=insets.getSystemWindowInsetBottom();
+                if(Build.VERSION.SDK_INT>=28&&insets.getDisplayCutout()!=null){
+                    android.view.DisplayCutout cut=insets.getDisplayCutout();
+                    // Legacy insets combine bars and cutout; remove only the
+                    // cutout-sized side inset. Preserve other, larger insets.
+                    left=landscape&&left<=cut.getSafeInsetLeft()?0:Math.max(left,cut.getSafeInsetLeft());
+                    right=landscape&&right<=cut.getSafeInsetRight()?0:Math.max(right,cut.getSafeInsetRight());
+                    top=Math.max(top,cut.getSafeInsetTop());bottom=Math.max(bottom,cut.getSafeInsetBottom());
+                }
+                v.setPadding(left,top,right,bottom);
+            }
+            return insets;
+        });
         int margin=landscape?16:9;
         header=col();header.setPadding(dp(margin),dp(5),dp(margin),dp(5));add(root,header);
         pageHost=new FrameLayout(this);root.addView(pageHost,new LinearLayout.LayoutParams(-1,0,1));
