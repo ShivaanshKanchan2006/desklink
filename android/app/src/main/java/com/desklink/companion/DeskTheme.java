@@ -2,9 +2,9 @@ package com.desklink.companion;
 
 /** Shared native palette, including the optional true-black display mode. */
 final class DeskTheme {
-    static final int INK=0xff0b111b, SURFACE=0xff141e2d, ELEVATED=0xff1b2b3d, OUTLINE=0xff27384a;
-    static final int TEXT=0xfff0f3f8, MUTED=0xff9aafc2, MINT=0xff7ce9ba, BLUE=0xff79b9f6,
-        VIOLET=0xffc6a8f6, ORANGE=0xffffca87, RED=0xffffa7b5, SELECTED=0xff173b36, ON_MINT=0xff09271f;
+    static final int INK=0xff101d33, SURFACE=0x283d536e, ELEVATED=0x354b6080, OUTLINE=0x668da8c5;
+    static final int TEXT=0xfff0f3f8, MUTED=0xffbccde0, MINT=0xff80f3b0, BLUE=0xff73d2ff,
+        VIOLET=0xffd8a4ff, ORANGE=0xffffca87, RED=0xffffa7b5, SELECTED=0x7054b494, ON_MINT=0xff09271f;
     final int bg, card, panel, border;
     DeskTheme(boolean amoled) {
         bg=amoled?0xff000000:INK;

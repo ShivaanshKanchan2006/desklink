@@ -3,13 +3,13 @@
         <item name="android:fontFamily">sans</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
-        <item name="android:statusBarColor">#0B111B</item>
-        <item name="android:navigationBarColor">#0B111B</item>
-        <item name="android:windowBackground">#0B111B</item>
-        <item name="android:colorBackground">#0B111B</item>
-        <item name="android:colorBackgroundFloating">#141E2D</item>
+        <item name="android:statusBarColor">#101D33</item>
+        <item name="android:navigationBarColor">#101D33</item>
+        <item name="android:windowBackground">#101D33</item>
+        <item name="android:colorBackground">#101D33</item>
+        <item name="android:colorBackgroundFloating">#26354B</item>
         <item name="android:textColorPrimary">#F0F3F8</item>
-        <item name="android:textColorSecondary">#9AAFC2</item>
-        <item name="android:colorAccent">#7CE9BA</item>
+        <item name="android:textColorSecondary">#BCCDE0</item>
+        <item name="android:colorAccent">#80F3B0</item>
     </style>
 </resources>
