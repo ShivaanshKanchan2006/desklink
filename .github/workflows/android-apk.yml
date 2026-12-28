@@ -92,16 +92,7 @@ jobs:
           set -euo pipefail
           export JAVA_HOME="$JAVA_HOME_17_X64"
           export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-          test -c /dev/kvm
-          sudo chmod a+rw /dev/kvm
-          sdkmanager "system-images;android-35;google_apis;x86_64"
-          echo no | avdmanager create avd --force --name desklink_smoke --package "system-images;android-35;google_apis;x86_64"
-          emulator -avd desklink_smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          trap 'adb emu kill || true; tail -60 "$RUNNER_TEMP/emulator.log"' EXIT
-          timeout 240 adb wait-for-device
-          timeout 240 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; do sleep 3; done'
-          adb shell input keyevent 82
-          bash android/tests/launch-smoke.sh "$RUNNER_TEMP/desklink-apk/$APK_FILE"
+          bash android/tests/start-emulator.sh "$RUNNER_TEMP/desklink-apk/$APK_FILE"
       - name: Publish private APK release
         shell: bash
         env:
@@ -117,6 +108,7 @@ jobs:
           else
             notes="Release APK signed using the repository's configured Android signing key. Updates require matching the signing certificate of the installed app."
           fi
+          notes="$notes Verified on an Android 15 emulator: clean install, launch, portrait/landscape rotation and relaunch."
           gh release create "$tag" "$dist/$APK_FILE" "$dist/$APK_FILE.sha256" "$dist/signing-info.txt" \
             --target "$GITHUB_SHA" --title "DeskLink Android $ANDROID_VERSION (build $GITHUB_RUN_NUMBER)" \
             --notes "$notes" "${flags[@]}"
