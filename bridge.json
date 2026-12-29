@@ -1,7 +1,7 @@
 ﻿{
     "format":  1,
     "architecture":  "x64",
-    "version":  "0.6.0.0",
-    "source":  "f8d867f77921836de5d7d67f8bb382fda99480f546f9f49404dc4ed3b073d007",
-    "sha256":  "7f91ce1ddf534439a1ad4999c2fc740424aaaf96a8bf0eddcef71962882711c0"
+    "version":  "0.6.1.0",
+    "source":  "9c1fdfab5b101ede91bc285c2bf76a53821fece10aec9d53dad9205973fe29c5",
+    "sha256":  "0f55e771adcabffa3ab73f81b81d8c190a0a2525bdb7eb03bf580953ea7b6db6"
 }
