@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3" xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5" xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest" IgnorableNamespaces="uap uap3 uap5 mp">
-  <Identity Name="DeskLink.NotificationBridge" Publisher="CN=DeskLink" Version="0.6.0.0" />
+  <Identity Name="DeskLink.NotificationBridge" Publisher="CN=DeskLink" Version="0.6.1.0" />
   <mp:PhoneIdentity PhoneProductId="3D3F0AA5-2E28-4E2A-9A5B-4CB261F4BBFE" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
   <Properties><DisplayName>DeskLink Notification Bridge</DisplayName><PublisherDisplayName>DeskLink</PublisherDisplayName><Logo>Assets\StoreLogo.png</Logo></Properties>
   <Dependencies><TargetDeviceFamily Name="Windows.Universal" MinVersion="10.0.17763.0" MaxVersionTested="10.0.19041.0" /></Dependencies>

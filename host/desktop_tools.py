@@ -114,6 +114,32 @@ def install_bridge():
         _bridge_lock.release()
 
 
+def open_bridge_consent():
+    """Open only the registered package's one-time Windows access UI."""
+    ps = Path(os.environ.get("SystemRoot", "C:/Windows")) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    command = ("$p = Get-AppxPackage -Name 'DeskLink.NotificationBridge' | "
+               "Where-Object Publisher -eq 'CN=DeskLink' | Select-Object -First 1; "
+               "if (-not $p) { exit 1 }; "
+               "Start-Process explorer.exe ('shell:AppsFolder\\' + $p.PackageFamilyName + '!App')")
+    result = subprocess.run([str(ps), "-NoProfile", "-NonInteractive", "-Command", command],
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=20)
+    if result.returncode:
+        raise RuntimeError("Notification relay not installed. Install / repair it first.")
+    return "Grant notification access in the Windows consent window, then close it."
+
+
+def stop_bridge_sharing():
+    alias = HOME.parent / "Microsoft" / "WindowsApps" / "DeskLinkNotificationBridge.exe"
+    if not os.path.lexists(alias):
+        raise RuntimeError("Notification relay execution alias unavailable.")
+    result = subprocess.run([str(alias), "--disable"], stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=30)
+    if result.returncode:
+        raise RuntimeError("Windows could not stop the relay. Revoke its notification access in Windows Settings.")
+    return "Windows sharing stopped and local notification snapshot cleared."
+
+
 def auto_bridge():
     """One install attempt per bundled bridge source; retry explicitly from tray."""
     if not FROZEN:

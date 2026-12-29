@@ -104,14 +104,7 @@ try {
     Add-AppxPackage -Register (Join-Path $destination 'app\AppxManifest.xml') -ForceApplicationShutdown -ErrorAction Stop
     $result = Get-AppxPackage -Name $sourceIdentity.Name | Where-Object { $_.Publisher -eq $sourceIdentity.Publisher -and $_.InstallLocation -eq (Join-Path $destination 'app') -and [version]$_.Version -eq [version]$sourceIdentity.Version }
     if (!$result) { throw 'Windows did not confirm the bridge registration.' }
-    Write-Host 'Notification bridge installed. Open it from the Start menu once to grant Windows notification access if needed.'
-    # Launch the settings window only for initial setup or if user consent is not known.
-    $snapshot = Join-Path $env:LOCALAPPDATA ("Packages\" + $result.PackageFamilyName + "\LocalState\notifications.json")
-    $allowed = $false
-    try { $allowed = (Get-Content -LiteralPath $snapshot -Raw | ConvertFrom-Json).state -eq 'allowed' } catch {}
-    if (!$allowed) {
-        try { Start-Process explorer.exe ("shell:AppsFolder\" + $result.PackageFamilyName + '!App') } catch { Write-Warning "Open DeskLink Notification Bridge from Start to grant access." }
-    }
+    Write-Host 'Notification relay installed. Grant Windows access from DeskLink settings > Integrations if needed.'
     exit 0
 } catch {
     Write-Warning ("Notification bridge setup: " + $_.Exception.Message)

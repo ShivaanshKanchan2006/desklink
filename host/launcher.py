@@ -19,13 +19,29 @@ def self_test():
                 raise RuntimeError("Bundled bridge checksum mismatch")
         for name in ("media_session.ps1", "notification-bridge/install-bridge.ps1",
                      "integrations/hermes/desklink-alerts/__init__.py",
-                     "integrations/chatgpt-firefox/manifest.json"):
+                     "integrations/chatgpt-firefox/manifest.json", "assets/desklink.ico"):
             if not (root / name).is_file():
                 raise RuntimeError("Bundled file missing: " + name)
     from desklink import VERSION
     # Exercise the packaged Windows icon path, without launching the shortcut.
     if os.name == "nt":
         import tempfile
+        import win32con, win32api
+        from settings_window import SettingsWindow
+        from tray import FEATURE_LABELS
+        from types import SimpleNamespace
+        icon = win32gui.LoadImage(0, str(root / "assets/desklink.ico"), win32con.IMAGE_ICON, 32, 32, win32con.LR_LOADFROMFILE)
+        settings = SettingsWindow(win32gui, win32con, win32api, SimpleNamespace(feature=lambda _: False),
+                                  FEATURE_LABELS, lambda: False, lambda *_: None, icon)
+        try:
+            settings.open(activate=False)
+            for page in range(3):
+                settings.page = page
+                settings.render()
+                assert win32gui.IsWindow(settings.hwnd) and settings.controls
+        finally:
+            settings.close()
+            win32gui.DestroyIcon(icon)
         from shortcut_icons import icon_for_action
         with tempfile.TemporaryDirectory() as td:
             link = Path(td) / "DeskLink icon check.lnk"

@@ -1,11 +1,14 @@
 <div align="center">
 
+<img src="assets/desklink-logo.svg" width="92" alt="DeskLink logo">
+
+
 # DeskLink
 
 **Turn a spare Android phone into a dedicated control panel for your Windows PC.**
 
-[![Android release](https://img.shields.io/badge/Android-v0.13.3-7edfc3)](https://github.com/ShivaanshKanchan2006/desklink/releases)
-[![Windows release](https://img.shields.io/badge/Windows-v0.13.0-0078D4)](https://github.com/ShivaanshKanchan2006/desklink/releases)
+[![Android release](https://img.shields.io/badge/Android-v0.13.4-7edfc3)](https://github.com/ShivaanshKanchan2006/desklink/releases)
+[![Windows release](https://img.shields.io/badge/Windows-v0.13.1-0078D4)](https://github.com/ShivaanshKanchan2006/desklink/releases)
 [![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4)](#quick-start)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84)](#quick-start)
 [![Local first](https://img.shields.io/badge/network-local%20first-475569)](#privacy--security)
@@ -53,13 +56,13 @@ No development tools or manual compilation are required. Download both apps from
 | Device | Download | Requirements |
 | --- | --- | --- |
 | PC | **DeskLink.exe** | Windows 10 or 11 (x64) |
-| Phone | **DeskLink-v0.13.3.apk** (or newer) | Android 8.0 or later |
+| Phone | **DeskLink-v0.13.4.apk** (or newer) | Android 8.0 or later |
 
 ### 1. Install on Windows
 
 1. Download `DeskLink.exe` from the latest **Windows** release.
 2. Close any older running instance of DeskLink, then double-click the executable.
-3. Find the DeskLink icon in the Windows system tray (check the hidden icons menu if necessary).
+3. Find the DeskLink icon in the Windows system tray (check the hidden icons menu if necessary). Left-click to open its settings. Right-click for pairing, transfers, or quitting.
 4. Right-click the icon to view pairing details, configure permissions and enable startup with Windows.
 
 DeskLink installs itself under `%LOCALAPPDATA%\DeskLink\bin`. Repeating these steps updates the existing installation and retains pairing, shortcuts and settings.
@@ -83,7 +86,7 @@ DeskLink installs itself under `%LOCALAPPDATA%\DeskLink\bin`. Repeating these st
 2. On the laptop, right-click the DeskLink tray icon to view the pairing information.
 3. On the phone, tap **Find laptop** or enter the laptop's reachable IP address and port (`8765` by default).
 4. Enter the pairing key and verify the TLS certificate fingerprint, then connect.
-5. Enable additional permissions from the Windows tray as needed.
+5. Enable additional permissions in **DeskLink → Permissions** as needed. The **Integrations** tab manages notification access, relay installation, and experimental AI alerts. Grant Windows notification access once if needed; the relay runs silently afterward.
 
 You're ready to use the dashboard, shortcuts, system monitoring and remote controls.
 
@@ -99,9 +102,9 @@ You're ready to use the dashboard, shortcuts, system monitoring and remote contr
 | Integration | Setup |
 | --- | --- |
 | Windows notification mirroring | [Automatic notification bridge setup](notification-bridge/README.md). Once deployed and authorized, the bridge starts automatically with DeskLink when mirroring is enabled. Windows handles background notification changes. |
-| Hermes alerts (experimental) | Select **Setup & integrations → Install Hermes alerts** in the tray, then `hermes plugins enable desklink-alerts` and restart Hermes. |
-| ChatGPT web alerts (experimental) | Select **Setup & integrations → Install Firefox / Zen ChatGPT alerts** in the tray and load the temporary extension in Firefox/Zen as documented. Detection is experimental and does not cover ordinary desktop-app replies. |
-| Custom automation | Select **Send test AI notification** in the tray to verify the AI inbox or use the local alert sender. |
+| Hermes alerts (experimental) | Select **Open DeskLink → Integrations → Install Hermes alerts** on Windows, then `hermes plugins enable desklink-alerts` and restart Hermes. |
+| ChatGPT web alerts (experimental) | Select **Open DeskLink → Integrations → Install Firefox / Zen ChatGPT alerts** on Windows and load the temporary extension in Firefox/Zen as documented. Detection is experimental and does not cover ordinary desktop-app replies. |
+| Custom automation | Select **Send test notification** in DeskLink → Integrations to verify the AI inbox or use the local alert sender. |
 
 > [!NOTE]
 > The Hermes and ChatGPT web integrations have automated regression coverage for parts of the alert pipeline, but have not been fully validated end to end on a real paired Windows/Android setup. They are optional and may not work with every Hermes or browser version.
@@ -179,7 +182,7 @@ See the [device acceptance checklist](docs/VALIDATION.md) for Windows, Android a
 
 ## Project status
 
-Current source: Android **v0.13.3**, Windows host **v0.13.0**, notification bridge **v0.6.0.0**. I built DeskLink as a personal companion for my laptop and shared it here for anyone who finds it useful. The Windows executable embeds the bridge and standalone host. Build checks are automated, but laptop-specific hardware support and Windows background registration require verification on the target device. Android preview updates may require reinstalling because of signing.
+Current source: Android **v0.13.4**, Windows host **v0.13.1**, notification bridge **v0.6.1.0**. I built DeskLink as a personal companion for my laptop and shared it here for anyone who finds it useful. The Windows executable embeds the bridge and standalone host. Build checks are automated, but laptop-specific hardware support and Windows background registration require verification on the target device. Android preview updates may require reinstalling because of signing.
 
 ## Credits
 

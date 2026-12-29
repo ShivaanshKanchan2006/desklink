@@ -22,22 +22,18 @@ namespace DeskLink.NotificationBridge
         static readonly SemaphoreSlim WriteGate = new SemaphoreSlim(1, 1);
         TextBlock status;
         UserNotificationListener listener;
-        DispatcherTimer timer;
         public App(){InitializeComponent();}
         static bool Enabled => ApplicationData.Current.LocalSettings.Values.TryGetValue("enabled", out object value) && value is bool b && b;
         protected override async void OnLaunched(LaunchActivatedEventArgs args)
         {
             listener=UserNotificationListener.Current;
             var panel=new StackPanel { Padding=new Thickness(28),Spacing=14,MaxWidth=520,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center };
-            panel.Children.Add(new TextBlock{Text="DeskLink Notification Bridge",FontSize=26,FontWeight=Windows.UI.Text.FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap});
-            panel.Children.Add(new TextBlock{Text="Share the text and application name of active Windows notifications with your paired DeskLink phone. Nothing is sent to the internet. You can disable sharing at any time.",FontSize=15,TextWrapping=TextWrapping.Wrap});
+            panel.Children.Add(new TextBlock{Text="DeskLink notification access",FontSize=26,FontWeight=Windows.UI.Text.FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap});
+            panel.Children.Add(new TextBlock{Text="Grant Windows permission once to mirror notifications to your paired phone. Manage sharing from the DeskLink control panel. Nothing is sent to the internet.",FontSize=15,TextWrapping=TextWrapping.Wrap});
             status=new TextBlock{Text="Checking notification access…",TextWrapping=TextWrapping.Wrap,Foreground=new SolidColorBrush(Color.FromArgb(255,131,224,190))};panel.Children.Add(status);
             var enable=new Button{Content="Enable notification access",HorizontalAlignment=HorizontalAlignment.Stretch};enable.Click+=async(s,e)=>{try{await Enable();}catch(Exception ex){status.Text=ex.Message;}};panel.Children.Add(enable);
-            var disable=new Button{Content="Disable sharing and erase local snapshot",HorizontalAlignment=HorizontalAlignment.Stretch};disable.Click+=async(s,e)=>{try{ApplicationData.Current.LocalSettings.Values["enabled"]=false;Unregister();await Snapshot();status.Text="Sharing disabled.";}catch(Exception ex){status.Text=ex.Message;}};panel.Children.Add(disable);
-            var refresh=new Button{Content="Refresh now",HorizontalAlignment=HorizontalAlignment.Stretch};refresh.Click+=async(s,e)=>{try{await Snapshot();UpdateStatus();}catch(Exception ex){status.Text=ex.Message;}};panel.Children.Add(refresh);
+            var done=new Button{Content="Close",HorizontalAlignment=HorizontalAlignment.Stretch};done.Click+=(s,e)=>Exit();panel.Children.Add(done);
             Window.Current.Content=new ScrollViewer{Content=panel};Window.Current.Activate();
-            // Use a light foreground refresh as well as the OS notification-change trigger.
-            timer?.Stop();timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(15)};timer.Tick+=async(s,e)=>{try{if(Enabled)await Snapshot();}catch(Exception ex){status.Text=ex.Message;}};timer.Start();
             try{await Snapshot();UpdateStatus();}catch(Exception ex){status.Text=ex.Message;}
         }
         // The host uses an execution alias with one fixed, non-interactive command.
@@ -54,7 +50,16 @@ namespace DeskLink.NotificationBridge
             var deferral = operation.GetDeferral();
             try
             {
-                if (!string.Equals((operation.Arguments ?? "").Trim(), "--refresh", StringComparison.Ordinal))
+                var requested = (operation.Arguments ?? "").Trim();
+                if (string.Equals(requested, "--disable", StringComparison.Ordinal))
+                {
+                    ApplicationData.Current.LocalSettings.Values["enabled"] = false;
+                    Unregister();
+                    await Snapshot();
+                    operation.ExitCode = 0;
+                    return;
+                }
+                if (!string.Equals(requested, "--refresh", StringComparison.Ordinal))
                 {
                     operation.ExitCode = 2;
                     return;
@@ -99,7 +104,7 @@ namespace DeskLink.NotificationBridge
             var background = names.Contains(TaskName) && names.Contains(HeartbeatName);
             status.Text = "Windows access: " + access + ". " +
                 (background ? "Background refresh registered." : "Background refresh not registered. Enable notification access again if needed.") +
-                " Enable Windows notification mirroring in the DeskLink tray menu as well.";
+                " Enable Windows notification mirroring in DeskLink settings > Permissions as well.";
         }
         async Task Enable()
         {
@@ -107,8 +112,8 @@ namespace DeskLink.NotificationBridge
             ApplicationData.Current.LocalSettings.Values["enabled"]=true;
             await Snapshot();try{
                 await BackgroundExecutionManager.RequestAccessAsync();
-                status.Text=EnsureBackgroundTasks()?"Notification mirror enabled. Background changes are handled by Windows.":"Mirroring active while this app is open. Background execution was denied.";
-            }catch(Exception ex){status.Text="Foreground mirroring enabled. Background registration failed: "+ex.Message;}
+                status.Text=EnsureBackgroundTasks()?"Notification mirror enabled. Background changes are handled by Windows.":"Background execution was denied. Review Windows app permissions and try again.";
+            }catch(Exception ex){status.Text="Background registration failed: "+ex.Message;}
         }
         static void Unregister(){foreach(var task in BackgroundTaskRegistration.AllTasks.Values.Where(t=>t.Name==TaskName||t.Name==HeartbeatName).ToArray())task.Unregister(true);}
         static string Trim(string s,int max){s=s??"";return s.Length>max?s.Substring(0,max):s;}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#24364e"/><stop offset=".55" stop-color="#14233a"/><stop offset="1" stop-color="#0c172a"/></linearGradient>
+    <linearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#96ffcf"/><stop offset="1" stop-color="#28cdbf"/></linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b2ffe1"/><stop offset=".48" stop-color="#47dfd5"/><stop offset="1" stop-color="#15a3e7"/></linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#56e8dc"/><stop offset=".62" stop-color="#24b7ed"/><stop offset="1" stop-color="#3076ee"/></linearGradient>
+  </defs>
+  <rect x="12" y="12" width="488" height="488" rx="112" fill="url(#tile)" stroke="#52748e" stroke-opacity=".58" stroke-width="3"/>
+  <path d="M129 102H345Q378 102 378 135V185L303 260L257 215L318 154H181V296L129 244Z" fill="url(#mint)"/>
+  <path d="M129 102H345Q378 102 378 135V185L318 154H181L129 102Z" fill="url(#front)"/>
+  <path d="M129 244L181 296L245 360H373V407H226L129 310Z" fill="url(#blue)"/>
+  <path d="M257 215L303 260L373 331V407L292 344L212 264Z" fill="url(#blue)"/>
+  <path d="M257 215L303 260L270 293L224 247Z" fill="#b6fff2" fill-opacity=".4"/>
+  <path d="M129 102H345Q377 102 377 135" fill="none" stroke="#e7fff9" stroke-opacity=".43" stroke-width="3"/>
+</svg>

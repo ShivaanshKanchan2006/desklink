@@ -57,3 +57,36 @@ class TrayTests(unittest.TestCase):
             run_tray(state,Mock(),lambda:'pairing')
         g.PumpMessages.assert_called_once()
         state.set_feature.assert_called_once_with('asus',True)
+
+class SettingsTests(unittest.TestCase):
+    def test_pages_and_permission_state(self):
+        from settings_window import SettingsWindow
+        g=Mock();a=Mock()
+        c=SimpleNamespace(WS_CHILD=1,WS_VISIBLE=2,WS_TABSTOP=4,BS_AUTOCHECKBOX=8,
+                          DEFAULT_GUI_FONT=17,WM_SETFONT=48,BM_SETCHECK=241,
+                          BST_CHECKED=1,BST_UNCHECKED=0,WM_COMMAND=273,WM_CLOSE=16,WM_DESTROY=2)
+        enabled=set()
+        state=SimpleNamespace(feature=lambda key:key in enabled)
+        choices=[]
+        def choose(window, command):
+            choices.append(command)
+            if command==100: enabled.add('input')
+        g.CreateWindow.side_effect=range(1000,1200)
+        panel=SettingsWindow(g,c,a,state,FEATURE_LABELS,lambda:False,choose,42,lambda:'Access granted')
+        panel.hwnd=55
+        panel.render()
+        self.assertEqual(set(panel.checks),{10})
+        panel.handler(55,c.WM_COMMAND,302,0)
+        self.assertEqual(set(panel.checks),set(range(100,108)))
+        panel.handler(55,c.WM_COMMAND,100,0)
+        self.assertIn('input',enabled)
+        g.SendMessage.assert_any_call(panel.checks[100],c.BM_SETCHECK,c.BST_CHECKED,0)
+        panel.handler(55,c.WM_COMMAND,303,0)
+        self.assertFalse(panel.checks)
+        g.SetWindowText.assert_called_with(panel.status_control,'Access granted')
+        for command in (20,25,26,27):
+            panel.handler(55,c.WM_COMMAND,command,0)
+        self.assertEqual(choices,[100,20,25,26,27])
+        panel.handler(55,c.WM_DESTROY,0,0)
+        self.assertIsNone(panel.hwnd)
+        self.assertFalse(panel.controls)

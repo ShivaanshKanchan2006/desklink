@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'host/**'
+      - 'assets/**'
       - 'integrations/**'
       - 'notification-bridge/**'
       - '.github/workflows/windows-exe.yml'
@@ -40,10 +41,7 @@ jobs:
           $py = "$env:RUNNER_TEMP\desklink-venv\Scripts\python.exe"
           & $py -m pip install --disable-pip-version-check -r host\requirements.txt "pyinstaller==6.22.3" "qrcode==8.2"
           if ($LASTEXITCODE -ne 0) { throw 'Dependency install failed' }
-          # Create a standard ICO from the existing square PNG without Pillow.
-          & $py -c "import struct,pathlib; p=pathlib.Path('notification-bridge/Assets/Square150.png').read_bytes(); pathlib.Path(r'$env:RUNNER_TEMP\desklink.ico').write_bytes(struct.pack('<HHHBBBBHHII',0,1,1,150,150,0,0,1,32,len(p),22)+p)"
-          if ($LASTEXITCODE -ne 0) { throw 'Icon creation failed' }
-          & $py -m PyInstaller --noconfirm --clean --onefile --console --hide-console hide-early --noupx --name DeskLink --icon "$env:RUNNER_TEMP\desklink.ico" --paths integrations\chatgpt-firefox --hidden-import win32timezone --exclude-module tkinter --add-data "host\media_session.ps1;." --add-data "$env:RUNNER_TEMP\desklink-bundle\notification-bridge;notification-bridge" --add-data "integrations\hermes\desklink-alerts;integrations/hermes/desklink-alerts" --add-data "integrations\chatgpt-firefox\manifest.json;integrations/chatgpt-firefox" --add-data "integrations\chatgpt-firefox\background.js;integrations/chatgpt-firefox" --add-data "integrations\chatgpt-firefox\content.js;integrations/chatgpt-firefox" host\launcher.py
+          & $py -m PyInstaller --noconfirm --clean --onefile --console --hide-console hide-early --noupx --name DeskLink --icon "assets\desklink.ico" --add-data "assets\desklink.ico;assets" --paths integrations\chatgpt-firefox --hidden-import win32timezone --exclude-module tkinter --add-data "host\media_session.ps1;." --add-data "$env:RUNNER_TEMP\desklink-bundle\notification-bridge;notification-bridge" --add-data "integrations\hermes\desklink-alerts;integrations/hermes/desklink-alerts" --add-data "integrations\chatgpt-firefox\manifest.json;integrations/chatgpt-firefox" --add-data "integrations\chatgpt-firefox\background.js;integrations/chatgpt-firefox" --add-data "integrations\chatgpt-firefox\content.js;integrations/chatgpt-firefox" host\launcher.py
           if ($LASTEXITCODE -ne 0) { throw 'EXE build failed' }
       - name: Verify embedded files and executable entry points
         shell: powershell
