@@ -17,7 +17,12 @@ A native, shortcut-first companion for monitoring your computer, launching actio
 
 </div>
 
-**[Download DeskLink](https://github.com/ShivaanshKanchan2006/desklink/releases)** · [Setup guide](#quick-start) · [Integrations](#optional-integrations) · [Device checklist](docs/VALIDATION.md)
+**[Download DeskLink](https://github.com/ShivaanshKanchan2006/desklink/releases)** · [Setup guide](#quick-start) · [Screenshots](#screenshots) · [Integrations](#optional-integrations)
+
+<div align="center">
+  <img src="docs/screenshots/home-landscape.webp" alt="DeskLink landscape dashboard with app shortcuts, ASUS operating modes, GPU mode and live system metrics" width="960">
+  <p><sub>Connected dashboard · Glass theme · Landscape</sub></p>
+</div>
 
 ## What it does
 
@@ -31,6 +36,33 @@ A native, shortcut-first companion for monitoring your computer, launching actio
 | **Clipboard and files** | Explicit text clipboard sharing, optional foreground sync, and bidirectional file transfers through a dedicated folder. |
 | **Notification center** | System alerts, Windows toast mirroring through an optional bridge, AI/task events, filters, search and read status. |
 | **Automation integration** | Experimental Hermes hooks, experimental ChatGPT web completion detection for Firefox-family browsers and a local script-based alert sender. |
+
+## Screenshots
+
+<table>
+  <tr>
+    <th>Home</th><th>System</th><th>Shortcuts</th><th>Remote control</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/home-portrait.webp" width="195" alt="Portrait home dashboard and quick controls"></td>
+    <td><img src="docs/screenshots/system-portrait.webp" width="195" alt="CPU, RAM and separate integrated and discrete GPU metrics"></td>
+    <td><img src="docs/screenshots/shortcuts-portrait.webp" width="195" alt="Shortcut profiles and custom app shortcuts"></td>
+    <td><img src="docs/screenshots/control-portrait.webp" width="195" alt="Remote touchpad and keyboard controls"></td>
+  </tr>
+</table>
+
+<details>
+<summary>More landscape views and AMOLED theme</summary>
+
+<table>
+  <tr><th>System and ASUS control</th><th>AMOLED home</th></tr>
+  <tr>
+    <td><img src="docs/screenshots/system-landscape.webp" width="480" alt="Landscape system monitoring and ASUS laptop controls"></td>
+    <td><img src="docs/screenshots/amoled-landscape.webp" width="480" alt="AMOLED black dashboard with app shortcuts and quick controls"></td>
+  </tr>
+</table>
+
+</details>
 
 ## Architecture
 
@@ -55,15 +87,15 @@ No development tools or manual compilation are required. Download both apps from
 
 | Device | Download | Requirements |
 | --- | --- | --- |
-| PC | **DeskLink.exe** | Windows 10 or 11 (x64) |
-| Phone | **DeskLink-v0.13.4.apk** (or newer) | Android 8.0 or later |
+| PC | [**DeskLink.exe**](https://github.com/ShivaanshKanchan2006/desklink/releases/tag/windows-v0.13.1-build.1.1) | Windows 10 or 11 (x64) |
+| Phone | [**DeskLink-v0.13.4.apk**](https://github.com/ShivaanshKanchan2006/desklink/releases/tag/android-v0.13.4-build.1.1) | Android 8.0 or later |
 
 ### 1. Install on Windows
 
 1. Download `DeskLink.exe` from the latest **Windows** release.
 2. Close any older running instance of DeskLink, then double-click the executable.
 3. Find the DeskLink icon in the Windows system tray (check the hidden icons menu if necessary). Left-click to open its settings. Right-click for pairing, transfers, or quitting.
-4. Right-click the icon to view pairing details, configure permissions and enable startup with Windows.
+4. Left-click the icon and open **Permissions** or **Connection** to configure access and startup with Windows.
 
 DeskLink installs itself under `%LOCALAPPDATA%\DeskLink\bin`. Repeating these steps updates the existing installation and retains pairing, shortcuts and settings.
 

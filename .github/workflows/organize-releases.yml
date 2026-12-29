@@ -1,0 +1,44 @@
+name: Normalize release titles
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/organize-releases.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  organize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Normalize existing platform release titles without deleting assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, re, subprocess
+          repo = os.environ["GITHUB_REPOSITORY"]
+          assert repo.lower() == "shivaanshkanchan2006/desklink"
+          entries = json.loads(subprocess.check_output(["gh", "release", "list", "--repo", repo, "--limit", "100", "--json", "tagName,name,publishedAt,isDraft"], text=True))
+          groups = {}
+          for entry in entries:
+              if entry["isDraft"]:
+                  continue
+              match = re.fullmatch(r"(android|windows)-v(\d+\.\d+\.\d+)(?:-build\.(\d+)\.(\d+))?", entry["tagName"])
+              if match:
+                  platform, version, build, attempt = match.groups()
+                  groups.setdefault((platform, version), []).append((entry, build, attempt))
+          for (platform, version), releases in groups.items():
+              releases.sort(key=lambda e: (e[0]["publishedAt"] or "", e[0]["tagName"]), reverse=True)
+              for i, (entry, build, attempt) in enumerate(releases):
+                  title = f"DeskLink {platform.title()} v{version}"
+                  if i:
+                      title += f" — superseded build {build or 'original'}.{attempt or '1'}"
+                  if entry["name"] == title:
+                      print("Already normalized:", title)
+                      continue
+                  subprocess.run(["gh", "release", "edit", entry["tagName"], "--repo", repo, "--title", title], check=True)
+                  print("Updated:", entry["tagName"], "→", title)
+          PY

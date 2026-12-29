@@ -9,7 +9,6 @@ on:
       - 'integrations/**'
       - 'notification-bridge/**'
       - 'tests/**'
-      - '.github/workflows/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -227,9 +226,13 @@ jobs:
           ( cd "$a" && sha256sum --check "$apk.sha256" )
           ( cd "$w" && tr -d '\r' < DeskLink.exe.sha256 | sha256sum --check )
           python -c 'import hashlib,json,pathlib,sys; p=pathlib.Path(sys.argv[1]); meta=json.loads((p/"bridge.json").read_text(encoding="utf-8-sig")); assert hashlib.sha256((p/"bridge.zip").read_bytes()).hexdigest()==meta["sha256"]' "$b"
-          suffix="build.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
-          atag="android-v$av-$suffix"
-          wtag="windows-v$wv-$suffix"
+          # Publish one immutable binary release per platform version. Existing legacy build tags count.
+          gh release list --limit 100 --json tagName,isDraft > "$RUNNER_TEMP/releases.json"
+          existing_version() {
+            jq -e --arg p "$1" '.[] | select(.isDraft == false and (.tagName == $p or (.tagName | startswith($p + "-build."))))' "$RUNNER_TEMP/releases.json" >/dev/null
+          }
+          atag="android-v$av"
+          wtag="windows-v$wv"
           flags=()
           if [[ "$mode" == preview ]]; then
             flags+=(--prerelease)
@@ -238,8 +241,18 @@ jobs:
             notes="Release APK signed using the configured Android signing key."
           fi
           notes="$notes Verified on Android 15: clean install, launch, rotation and relaunch. The same commit passed host and Windows executable smoke tests."
-          gh release create "$atag" "$a/$apk" "$a/$apk.sha256" "$a/signing-info.txt" --target "$GITHUB_SHA" --title "DeskLink Android $av (build $GITHUB_RUN_NUMBER)" --notes "$notes" --draft "${flags[@]}"
-          gh release create "$wtag" "$w/DeskLink.exe" "$w/DeskLink.exe.sha256" --target "$GITHUB_SHA" --title "DeskLink Windows $wv (build $GITHUB_RUN_NUMBER)" --notes "Single x64 Windows executable. Native settings and shortcut-icon smoke checks passed. Embedded notification relay requires Windows Developer Mode and notification consent. Unsigned EXE: verify the checksum. Close the old host before updating; existing configuration is retained." --draft --prerelease
+          if existing_version "$atag"; then
+            echo "$atag already published; increment versionName and versionCode for a new Android release."
+            atag=""
+          else
+            gh release create "$atag" "$a/$apk" "$a/$apk.sha256" "$a/signing-info.txt" --target "$GITHUB_SHA" --title "DeskLink Android v$av" --notes "$notes" --draft "${flags[@]}"
+          fi
+          if existing_version "$wtag"; then
+            echo "$wtag already published; increment the host version for a new Windows release."
+            wtag=""
+          else
+            gh release create "$wtag" "$w/DeskLink.exe" "$w/DeskLink.exe.sha256" --target "$GITHUB_SHA" --title "DeskLink Windows v$wv" --notes "Single x64 Windows executable. Native settings and shortcut-icon smoke checks passed. Embedded notification relay requires Windows Developer Mode and notification consent. Unsigned EXE: verify the checksum. Close the old host before updating; existing configuration is retained." --draft --prerelease
+          fi
           printf 'ANDROID_TAG=%s\nWINDOWS_TAG=%s\n' "$atag" "$wtag" >> "$GITHUB_ENV"
       - name: Publish verified relay distribution
         shell: bash
@@ -268,5 +281,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release edit "$ANDROID_TAG" --draft=false
-          gh release edit "$WINDOWS_TAG" --draft=false
+          if [[ -n "$ANDROID_TAG" ]]; then gh release edit "$ANDROID_TAG" --draft=false; fi
+          if [[ -n "$WINDOWS_TAG" ]]; then gh release edit "$WINDOWS_TAG" --draft=false; fi
