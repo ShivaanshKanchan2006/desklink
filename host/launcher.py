@@ -27,18 +27,39 @@ def self_test():
     if os.name == "nt":
         import tempfile
         import win32con, win32api
-        from settings_window import SettingsWindow
+        from settings_window import SettingsWindow, BM_GETCHECK, BST_CHECKED, BST_UNCHECKED
         from tray import FEATURE_LABELS
         from types import SimpleNamespace
         icon = win32gui.LoadImage(0, str(root / "assets/desklink.ico"), win32con.IMAGE_ICON, 32, 32, win32con.LR_LOADFROMFILE)
-        settings = SettingsWindow(win32gui, win32con, win32api, SimpleNamespace(feature=lambda _: False),
-                                  FEATURE_LABELS, lambda: False, lambda *_: None, icon)
+        enabled = set()
+        commands = []
+        def choose(_window, command):
+            commands.append(command)
+            if command == 100:
+                key = next(iter(FEATURE_LABELS))
+                if key in enabled: enabled.remove(key)
+                else: enabled.add(key)
+        settings = SettingsWindow(win32gui, win32con, win32api, SimpleNamespace(feature=lambda key: key in enabled),
+                                  FEATURE_LABELS, lambda: False, choose, icon, lambda: "Relay test status")
         try:
             settings.open(activate=False)
-            for page in range(3):
-                settings.page = page
-                settings.render()
-                assert win32gui.IsWindow(settings.hwnd) and settings.controls
+            first = settings.hwnd
+            settings.open(activate=False)
+            assert settings.hwnd == first and win32gui.IsWindow(first)
+            # Real Win32 messages, not direct calls to the render method.
+            win32gui.SendMessage(first, win32con.WM_COMMAND, 302, 0)
+            assert settings.page == 1 and len(settings.checks) == len(FEATURE_LABELS)
+            for expected in (BST_CHECKED, BST_UNCHECKED):
+                win32gui.SendMessage(first, win32con.WM_COMMAND, 100, settings.checks[100])
+                assert win32gui.SendMessage(settings.checks[100], BM_GETCHECK, 0, 0) == expected
+            win32gui.SendMessage(first, win32con.WM_COMMAND, 303, 0)
+            assert settings.page == 2 and win32gui.GetWindowText(settings.status_control) == "Relay test status"
+            win32gui.SendMessage(first, win32con.WM_COMMAND, 26, 0)
+            assert commands == [100, 100, 26]
+            win32gui.SendMessage(first, win32con.WM_CLOSE, 0, 0)
+            assert settings.hwnd is None and not win32gui.IsWindow(first)
+            settings.open(activate=False)
+            assert win32gui.IsWindow(settings.hwnd) and settings.controls
         finally:
             settings.close()
             win32gui.DestroyIcon(icon)

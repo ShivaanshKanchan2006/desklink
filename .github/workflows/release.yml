@@ -1,0 +1,272 @@
+name: Validate and publish DeskLink
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'host/**'
+      - 'assets/**'
+      - 'integrations/**'
+      - 'notification-bridge/**'
+      - 'tests/**'
+      - '.github/workflows/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: desklink-verified-release
+  cancel-in-progress: false
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Host and alert regression tests
+        run: |
+          python -m venv "$RUNNER_TEMP/desklink-tests"
+          "$RUNNER_TEMP/desklink-tests/bin/python" -m pip install -r host/requirements.txt
+          "$RUNNER_TEMP/desklink-tests/bin/python" -m unittest discover -s tests -v
+          node --test tests/chatgpt-observer.test.js
+  android:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Test Java theme and shortcut profiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          src=android/app/src/main/java/com/desklink/companion
+          out="$RUNNER_TEMP/desklink-java-tests"
+          mkdir -p "$out"
+          javac -d "$out" "$src/DeskTheme.java" "$src/ShortcutProfiles.java" tests/DeskThemeTest.java tests/ShortcutProfilesTest.java
+          java -cp "$out" com.desklink.companion.DeskThemeTest
+          java -cp "$out" com.desklink.companion.ShortcutProfilesTest
+      - name: Build release APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          java -version
+          curl --fail --silent --show-error --location --retry 3 \
+            https://services.gradle.org/distributions/gradle-8.9-bin.zip \
+            --output "$RUNNER_TEMP/gradle-8.9-bin.zip"
+          echo "d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab  $RUNNER_TEMP/gradle-8.9-bin.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/gradle-8.9-bin.zip" -d "$RUNNER_TEMP"
+          test -d "$ANDROID_HOME/platforms/android-35"
+          cd android
+          "$RUNNER_TEMP/gradle-8.9/bin/gradle" --no-daemon --console=plain :app:assembleRelease
+      - name: Sign and verify the APK
+        shell: bash
+        env:
+          SIGNING_KEYSTORE: ${{ secrets.ANDROID_SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          keystore="$RUNNER_TEMP/desklink-signing.keystore"
+          trap 'rm -f "$keystore"' EXIT
+          mkdir -p "$RUNNER_TEMP/desklink-apk"
+          dist="$RUNNER_TEMP/desklink-apk"
+          test -f android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if [[ -n "$SIGNING_KEYSTORE" || -n "$SIGNING_STORE_PASSWORD" || -n "$SIGNING_KEY_ALIAS" || -n "$SIGNING_KEY_PASSWORD" ]]; then
+            : "${SIGNING_KEYSTORE:?Configure all four Android signing secrets}"
+            : "${SIGNING_STORE_PASSWORD:?Configure all four Android signing secrets}"
+            : "${SIGNING_KEY_ALIAS:?Configure all four Android signing secrets}"
+            : "${SIGNING_KEY_PASSWORD:?Configure all four Android signing secrets}"
+            printf '%s' "$SIGNING_KEYSTORE" | base64 --decode > "$keystore"
+            signing_mode=stable
+          else
+            # No permanent signing identity is configured. Keep the generated
+            # key on the ephemeral runner and mark this build as a preview.
+            SIGNING_STORE_PASSWORD="$(openssl rand -hex 32)"
+            echo "::add-mask::$SIGNING_STORE_PASSWORD"
+            SIGNING_KEY_PASSWORD="$SIGNING_STORE_PASSWORD"
+            SIGNING_KEY_ALIAS=desklink-preview
+            export SIGNING_STORE_PASSWORD SIGNING_KEY_PASSWORD
+            keytool -genkeypair -keystore "$keystore" -storetype PKCS12 \
+              -storepass:env SIGNING_STORE_PASSWORD -keypass:env SIGNING_KEY_PASSWORD \
+              -alias "$SIGNING_KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=DeskLink preview"
+            signing_mode=preview
+          fi
+          # APK contents are built in release mode (not debuggable).
+          version="$("$tools/aapt" dump badging android/app/build/outputs/apk/release/app-release-unsigned.apk | sed -nE "s/^package: .*versionName='([^']+)'.*/\1/p")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          apk="DeskLink-v$version.apk"
+          "$tools/zipalign" -f -P 16 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$keystore" --ks-key-alias "$SIGNING_KEY_ALIAS" \
+            --ks-pass env:SIGNING_STORE_PASSWORD --key-pass env:SIGNING_KEY_PASSWORD \
+            --out "$dist/$apk" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs "$dist/$apk" | tee "$dist/signing-info.txt"
+          "$tools/zipalign" -c -P 16 4 "$dist/$apk"
+          "$tools/aapt" dump badging "$dist/$apk" | tee "$RUNNER_TEMP/apk-badging.txt"
+          grep -q "^package: name='com.desklink.companion'" "$RUNNER_TEMP/apk-badging.txt"
+          ! grep -q '^application-debuggable' "$RUNNER_TEMP/apk-badging.txt"
+          (cd "$dist" && sha256sum "$apk" > "$apk.sha256")
+          printf 'ANDROID_VERSION=%s\nAPK_FILE=%s\nSIGNING_MODE=%s\n' "$version" "$apk" "$signing_mode" >> "$GITHUB_ENV"
+      - name: Launch smoke test on Android 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          bash android/tests/start-emulator.sh "$RUNNER_TEMP/desklink-apk/$APK_FILE"
+      - name: Stage verified Android files
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$ANDROID_VERSION" > "$RUNNER_TEMP/desklink-apk/version.txt"
+          printf '%s\n' "$SIGNING_MODE" > "$RUNNER_TEMP/desklink-apk/signing-mode.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: android-release
+          path: ${{ runner.temp }}/desklink-apk/
+          if-no-files-found: error
+          retention-days: 3
+  windows:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Build and stage embedded notification bridge
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-ChildItem .\notification-bridge\*.ps1 | ForEach-Object {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) { throw ("PowerShell parse errors in " + $_.Name + ": " + ($errors -join "; ")) }
+          }
+          $root = "$env:RUNNER_TEMP\desklink-bundle"
+          $bridge = "$root\notification-bridge"
+          New-Item -ItemType Directory -Path $bridge -Force | Out-Null
+          foreach ($name in @('App.xaml','App.xaml.cs','DeskLink.NotificationBridge.csproj','Package.appxmanifest','build-bridge.ps1','bridge-common.ps1','install-bridge.ps1','Assets')) {
+            Copy-Item -LiteralPath "notification-bridge\$name" -Destination $bridge -Recurse -Force
+          }
+          & .\notification-bridge\build-bridge.ps1 -Output "$bridge\distribution"
+      - name: Compile one-file Windows executable
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m venv "$env:RUNNER_TEMP\desklink-venv"
+          if ($LASTEXITCODE -ne 0) { throw 'venv failed' }
+          $py = "$env:RUNNER_TEMP\desklink-venv\Scripts\python.exe"
+          & $py -m pip install --disable-pip-version-check -r host\requirements.txt "pyinstaller==6.22.3" "qrcode==8.2"
+          if ($LASTEXITCODE -ne 0) { throw 'Dependency install failed' }
+          & $py -m PyInstaller --noconfirm --clean --onefile --console --hide-console hide-early --noupx --name DeskLink --icon "assets\desklink.ico" --add-data "assets\desklink.ico;assets" --paths integrations\chatgpt-firefox --hidden-import win32timezone --exclude-module tkinter --add-data "host\media_session.ps1;." --add-data "$env:RUNNER_TEMP\desklink-bundle\notification-bridge;notification-bridge" --add-data "integrations\hermes\desklink-alerts;integrations/hermes/desklink-alerts" --add-data "integrations\chatgpt-firefox\manifest.json;integrations/chatgpt-firefox" --add-data "integrations\chatgpt-firefox\background.js;integrations/chatgpt-firefox" --add-data "integrations\chatgpt-firefox\content.js;integrations/chatgpt-firefox" host\launcher.py
+          if ($LASTEXITCODE -ne 0) { throw 'EXE build failed' }
+      - name: Verify embedded files and executable entry points
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = (Resolve-Path .\dist\DeskLink.exe).Path
+          $report = & $exe --self-test
+          $report
+          if ($LASTEXITCODE -ne 0) { throw 'Executable self-test failed' }
+          $version = ($report | ConvertFrom-Json).version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
+          $version | Set-Content -LiteralPath .\dist\version.txt -Encoding ASCII
+          python -c "import subprocess,struct,json; p=subprocess.run([r'$exe','--native-host'],input=struct.pack('=I',2)+b'{}',capture_output=True,timeout=30,check=True); assert p.stdout[:4]==struct.pack('=I',len(p.stdout)-4) and json.loads(p.stdout[4:])=={'ok':False}, p.stdout; print('Native messaging frame verified')"
+          if ($LASTEXITCODE -ne 0) { throw 'Native messaging self-test failed' }
+          $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  DeskLink.exe" | Set-Content -LiteralPath .\dist\DeskLink.exe.sha256 -Encoding ASCII
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-release
+          path: dist/
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bridge-distribution
+          path: ${{ runner.temp }}/desklink-bundle/notification-bridge/distribution/
+          if-no-files-found: error
+          retention-days: 3
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: [regression, android, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          path: ${{ runner.temp }}/verified
+      - name: Verify exact tested assets and prepare release drafts
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Never publish an older queued build if main has advanced.
+          [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
+          base="$RUNNER_TEMP/verified"
+          a="$base/android-release"
+          w="$base/windows-release"
+          b="$base/bridge-distribution"
+          av="$(tr -d '\r\n' < "$a/version.txt")"
+          wv="$(tr -d '\r\n' < "$w/version.txt")"
+          mode="$(tr -d '\r\n' < "$a/signing-mode.txt")"
+          [[ "$av" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$wv" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$mode" == stable || "$mode" == preview ]]
+          apk="DeskLink-v$av.apk"
+          ( cd "$a" && sha256sum --check "$apk.sha256" )
+          ( cd "$w" && tr -d '\r' < DeskLink.exe.sha256 | sha256sum --check )
+          python -c 'import hashlib,json,pathlib,sys; p=pathlib.Path(sys.argv[1]); meta=json.loads((p/"bridge.json").read_text(encoding="utf-8-sig")); assert hashlib.sha256((p/"bridge.zip").read_bytes()).hexdigest()==meta["sha256"]' "$b"
+          suffix="build.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+          atag="android-v$av-$suffix"
+          wtag="windows-v$wv-$suffix"
+          flags=()
+          if [[ "$mode" == preview ]]; then
+            flags+=(--prerelease)
+            notes="Installable preview signed with a temporary CI key. Back up layouts; reinstalling may be necessary if your current installation uses a different signing identity."
+          else
+            notes="Release APK signed using the configured Android signing key."
+          fi
+          notes="$notes Verified on Android 15: clean install, launch, rotation and relaunch. The same commit passed host and Windows executable smoke tests."
+          gh release create "$atag" "$a/$apk" "$a/$apk.sha256" "$a/signing-info.txt" --target "$GITHUB_SHA" --title "DeskLink Android $av (build $GITHUB_RUN_NUMBER)" --notes "$notes" --draft "${flags[@]}"
+          gh release create "$wtag" "$w/DeskLink.exe" "$w/DeskLink.exe.sha256" --target "$GITHUB_SHA" --title "DeskLink Windows $wv (build $GITHUB_RUN_NUMBER)" --notes "Single x64 Windows executable. Native settings and shortcut-icon smoke checks passed. Embedded notification relay requires Windows Developer Mode and notification consent. Unsigned EXE: verify the checksum. Close the old host before updating; existing configuration is retained." --draft --prerelease
+          printf 'ANDROID_TAG=%s\nWINDOWS_TAG=%s\n' "$atag" "$wtag" >> "$GITHUB_ENV"
+      - name: Publish verified relay distribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          b="$RUNNER_TEMP/verified/bridge-distribution"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin refs/heads/bridge-dist; then
+            git fetch --depth 1 origin refs/heads/bridge-dist
+            git switch -C bridge-dist FETCH_HEAD
+          else
+            status=$?
+            [[ "$status" == 2 ]]
+            git switch --orphan bridge-dist
+          fi
+          cp "$b/bridge.zip" "$b/bridge.json" .
+          git add --force bridge.zip bridge.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Verified notification relay from $GITHUB_SHA"
+            git push origin HEAD:refs/heads/bridge-dist
+          fi
+      - name: Publish both validated releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release edit "$ANDROID_TAG" --draft=false
+          gh release edit "$WINDOWS_TAG" --draft=false

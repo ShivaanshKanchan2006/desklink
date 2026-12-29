@@ -63,8 +63,7 @@ class SettingsTests(unittest.TestCase):
         from settings_window import SettingsWindow
         g=Mock();a=Mock()
         c=SimpleNamespace(WS_CHILD=1,WS_VISIBLE=2,WS_TABSTOP=4,BS_AUTOCHECKBOX=8,
-                          DEFAULT_GUI_FONT=17,WM_SETFONT=48,BM_SETCHECK=241,
-                          BST_CHECKED=1,BST_UNCHECKED=0,WM_COMMAND=273,WM_CLOSE=16,WM_DESTROY=2)
+                          WM_SETFONT=48,WM_COMMAND=273,WM_CLOSE=16,WM_DESTROY=2)
         enabled=set()
         state=SimpleNamespace(feature=lambda key:key in enabled)
         choices=[]
@@ -76,11 +75,12 @@ class SettingsTests(unittest.TestCase):
         panel.hwnd=55
         panel.render()
         self.assertEqual(set(panel.checks),{10})
+        g.GetStockObject.assert_called_with(17)
         panel.handler(55,c.WM_COMMAND,302,0)
         self.assertEqual(set(panel.checks),set(range(100,108)))
         panel.handler(55,c.WM_COMMAND,100,0)
         self.assertIn('input',enabled)
-        g.SendMessage.assert_any_call(panel.checks[100],c.BM_SETCHECK,c.BST_CHECKED,0)
+        g.SendMessage.assert_any_call(panel.checks[100],0x00F1,1,0)
         panel.handler(55,c.WM_COMMAND,303,0)
         self.assertFalse(panel.checks)
         g.SetWindowText.assert_called_with(panel.status_control,'Access granted')

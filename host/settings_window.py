@@ -3,7 +3,12 @@ from __future__ import annotations
 
 PAGES = ("Connection", "Permissions", "Integrations")
 
-
+# Win32 SDK values; pywin32 does not export every GDI/button constant.
+DEFAULT_GUI_FONT = 17
+BM_GETCHECK = 0x00F0
+BM_SETCHECK = 0x00F1
+BST_CHECKED = 1
+BST_UNCHECKED = 0
 
 class SettingsWindow:
     def __init__(self, gui, con, api, state, labels, startup, choose, icon, bridge_status=lambda: "Not checked"):
@@ -51,7 +56,7 @@ class SettingsWindow:
         handle = g.CreateWindow(kind, label, c.WS_CHILD | c.WS_VISIBLE | style,
                                 x, y, w, h, self.hwnd, command,
                                 self.a.GetModuleHandle(None), None)
-        stock = g.GetStockObject(c.DEFAULT_GUI_FONT)
+        stock = g.GetStockObject(DEFAULT_GUI_FONT)
         g.SendMessage(handle, c.WM_SETFONT, stock, 1)
         self.controls.append(handle)
         return handle
@@ -114,8 +119,8 @@ class SettingsWindow:
             self.g.SetWindowText(self.status_control, self.bridge_status())
         for command, handle in self.checks.items():
             value = self.startup() if command == 10 else self.state.feature(list(self.labels)[command-100])
-            self.g.SendMessage(handle, self.c.BM_SETCHECK,
-                               self.c.BST_CHECKED if value else self.c.BST_UNCHECKED, 0)
+            self.g.SendMessage(handle, BM_SETCHECK,
+                               BST_CHECKED if value else BST_UNCHECKED, 0)
 
     def close(self):
         if self.hwnd and self.g.IsWindow(self.hwnd):
@@ -139,5 +144,6 @@ class SettingsWindow:
             self.hwnd = None
             self.controls.clear()
             self.checks.clear()
+            self.status_control = None
             return 0
         return g.DefWindowProc(window, message, wparam, lparam)
