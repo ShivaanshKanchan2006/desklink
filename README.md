@@ -27,7 +27,7 @@ A native, shortcut-first companion for monitoring your computer, launching actio
 | **Remote control** | Touchpad, scrolling, keyboard input, media playback, volume and mute. |
 | **Clipboard and files** | Explicit text clipboard sharing, optional foreground sync, and bidirectional file transfers through a dedicated folder. |
 | **Notification center** | System alerts, Windows toast mirroring through an optional bridge, AI/task events, filters, search and read status. |
-| **Automation integration** | Optional Hermes hooks, experimental ChatGPT web completion detection for Firefox-family browsers and a local script-based alert sender. |
+| **Automation integration** | Experimental Hermes hooks, experimental ChatGPT web completion detection for Firefox-family browsers and a local script-based alert sender. |
 
 ## Architecture
 
@@ -48,41 +48,63 @@ flowchart LR
 
 ## Quick start
 
-### 1. Windows companion
+No development tools or manual compilation are required. Download both apps from [GitHub Releases](https://github.com/ShivaanshKanchan2006/desklink/releases).
 
-**Download [DeskLink.exe from GitHub Releases](https://github.com/ShivaanshKanchan2006/desklink/releases).** Close any previous DeskLink host, then double-click the executable on x64 Windows 10/11. It installs a per-user copy under `%LOCALAPPDATA%\DeskLink\bin` and starts in the system tray. Python, Git, Visual Studio and a separate setup script are not required. A repeat download updates that copy when the old host has been closed; existing pairing, shortcuts and settings are retained.
+| Device | Download | Requirements |
+| --- | --- | --- |
+| PC | **DeskLink.exe** | Windows 10 or 11 (x64) |
+| Phone | **DeskLink-v0.13.3.apk** (or newer) | Android 8.0 or later |
 
-Right-click the tray icon for pairing information, reset pairing, laptop permissions, transfer folder, startup and **Setup & integrations** (notification bridge, Hermes, Firefox/Zen alerts and a test notification). The optional bridge is bundled and setup is attempted automatically once per bundled version. Windows Developer Mode must already be enabled to register the unsigned bridge; retry from the tray if needed. Windows notification access still requires user consent. The core host works even if the bridge is unavailable.
+### 1. Install on Windows
 
-The executable is not Authenticode-signed. Verify the GitHub release checksum and trust the source before running it. Keep the installed executable path stable for startup and integrations.
+1. Download `DeskLink.exe` from the latest **Windows** release.
+2. Close any older running instance of DeskLink, then double-click the executable.
+3. Find the DeskLink icon in the Windows system tray (check the hidden icons menu if necessary).
+4. Right-click the icon to view pairing details, configure permissions and enable startup with Windows.
 
-For developers, create a Python 3.11+ virtual environment, install `host/requirements.txt`, and run `python host/launcher.py --tray`. From a terminal, the packaged app supports `DeskLink.exe --configure` as a fallback if the tray is unavailable.
+DeskLink installs itself under `%LOCALAPPDATA%\DeskLink\bin`. Repeating these steps updates the existing installation and retains pairing, shortcuts and settings.
 
-### 2. Android app
+> [!NOTE]
+> The Windows executable is currently unsigned. Verify its SHA-256 checksum against the release's checksum file before running it.
+> For notification mirroring, see the [optional notification bridge setup](notification-bridge/README.md). The core app does not require the bridge.
 
-**Download the ready-to-install APK from [GitHub Releases](https://github.com/ShivaanshKanchan2006/desklink/releases).** Choose the newest Android release (including pre-releases if using a preview). CI compiles and signs APKs, verifies their signature and performs an emulator launch test before publishing.
+### 2. Install on Android
 
-Install the APK on Android 8.0 or newer, allowing installation from your chosen download app if Android asks. No Android Studio, JDK or Gradle is needed on the phone or laptop. Release previews use a temporary signing key if no permanent signing key has been configured. Android requires matching signing certificates for in-place upgrades; if your existing app uses a different key, export your layout and profiles first, then uninstall/reinstall and pair again. Future previews may also require reinstalling. Do not uninstall if you need to preserve app-only data.
+1. Download the APK from the latest **Android** release.
+2. Open the APK on your phone and allow installation from your download app if prompted.
+3. Launch DeskLink.
 
-**For maintainers:** the optional GitHub Actions secrets `ANDROID_SIGNING_KEYSTORE_BASE64`, `ANDROID_SIGNING_STORE_PASSWORD`, `ANDROID_SIGNING_KEY_ALIAS` and `ANDROID_SIGNING_KEY_PASSWORD` enable stable release signing. Store the keystore securely and never commit it. Configure the same key for future upgrades. Developers can build locally with JDK 17, Android SDK 35, Gradle 8.9 and Android Gradle Plugin 8.7.3 using `gradle :app:assembleRelease` in `android/` or Android Studio.
+> [!IMPORTANT]
+> Android previews use temporary signing keys. If an update is rejected because the signing certificate differs, export your layout and profiles before uninstalling the old app, installing the new APK and pairing again. Uninstalling removes app-only data.
 
 ### 3. Pair your devices
 
-1. Connect the PC and phone to a mutually reachable private Wi-Fi network, phone hotspot or USB-tethered network.
-2. Open DeskLink on Android. Use **Find laptop** or enter the laptop's reachable address and port (default `8765`).
-3. Copy the pairing key and verify the TLS certificate fingerprint from the Windows tray/console.
-4. Enable only the additional permissions you want using the Windows tray.
+1. Connect both devices to the same reachable Wi-Fi network, phone hotspot or USB-tethered network.
+2. On the laptop, right-click the DeskLink tray icon to view the pairing information.
+3. On the phone, tap **Find laptop** or enter the laptop's reachable IP address and port (`8765` by default).
+4. Enter the pairing key and verify the TLS certificate fingerprint, then connect.
+5. Enable additional permissions from the Windows tray as needed.
 
-TCP 8765 serves the authenticated connection; UDP 8766 supports LAN discovery. Allow inbound traffic only on the intended private network. Discovery is optional; manual addressing also works. Do not port-forward or expose the host directly to the internet.
+You're ready to use the dashboard, shortcuts, system monitoring and remote controls.
+
+### Connection troubleshooting
+
+- Make sure DeskLink is running on Windows and both devices can reach each other.
+- Allow TCP port `8765` for the connection and UDP port `8766` for optional LAN discovery, only on your intended private network.
+- If discovery fails, enter the laptop's address manually. Do not expose DeskLink directly to the internet.
+- If the tray is unavailable, stop the host and run `DeskLink.exe --configure` from a terminal.
 
 ## Optional integrations
 
 | Integration | Setup |
 | --- | --- |
 | Windows notification mirroring | [Automatic notification bridge setup](notification-bridge/README.md). Once deployed and authorized, the bridge starts automatically with DeskLink when mirroring is enabled. Windows handles background notification changes. |
-| Hermes alerts | Select **Setup & integrations → Install Hermes alerts** in the tray, then `hermes plugins enable desklink-alerts` and restart Hermes. |
-| ChatGPT web alerts | Select **Setup & integrations → Install Firefox / Zen ChatGPT alerts** in the tray and load the temporary extension in Firefox/Zen as documented. Detection is experimental and does not cover ordinary desktop-app replies. |
+| Hermes alerts (experimental) | Select **Setup & integrations → Install Hermes alerts** in the tray, then `hermes plugins enable desklink-alerts` and restart Hermes. |
+| ChatGPT web alerts (experimental) | Select **Setup & integrations → Install Firefox / Zen ChatGPT alerts** in the tray and load the temporary extension in Firefox/Zen as documented. Detection is experimental and does not cover ordinary desktop-app replies. |
 | Custom automation | Select **Send test AI notification** in the tray to verify the AI inbox or use the local alert sender. |
+
+> [!NOTE]
+> The Hermes and ChatGPT web integrations have automated regression coverage for parts of the alert pipeline, but have not been fully validated end to end on a real paired Windows/Android setup. They are optional and may not work with every Hermes or browser version.
 
 Full setup, limitations and uninstall instructions are in [integrations/README.md](integrations/README.md).
 
@@ -126,7 +148,27 @@ docs/                    Device acceptance checklist
 
 ## Development and testing
 
-Run Python regressions from the repository root after installing the host dependencies:
+### Build from source
+
+**Windows:** Create a Python 3.11+ virtual environment, install `host/requirements.txt` and run the tray host:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r host/requirements.txt
+.\.venv\Scripts\python.exe host/launcher.py --tray
+```
+
+**Android:** Use JDK 17, Android SDK 35, Gradle 8.9 and Android Gradle Plugin 8.7.3. From `android/`, run:
+
+```sh
+gradle :app:assembleRelease
+```
+
+You can also open `android/` in Android Studio.
+
+### Run tests
+
+From the repository root, after installing the host dependencies:
 
 ```sh
 python -m unittest discover -s tests
@@ -137,6 +179,8 @@ See the [device acceptance checklist](docs/VALIDATION.md) for Windows, Android a
 
 ## Project status
 
-Current source: Android **v0.13.3**, Windows host **v0.13.0**, notification bridge **v0.6.0.0**. The project is maintained as a personal-use companion; downloads are available on the Releases page. The Windows executable embeds the bridge and standalone host. Build checks are automated, but laptop-specific hardware support and Windows background registration require verification on the target device. Android preview updates may require reinstalling because of signing.
+Current source: Android **v0.13.3**, Windows host **v0.13.0**, notification bridge **v0.6.0.0**. I built DeskLink as a personal companion for my laptop and shared it here for anyone who finds it useful. The Windows executable embeds the bridge and standalone host. Build checks are automated, but laptop-specific hardware support and Windows background registration require verification on the target device. Android preview updates may require reinstalling because of signing.
 
-The repository is publicly viewable; no open-source license has been selected for DeskLink. Third-party product names and logos identify their respective applications and do not imply affiliation. Third-party notices are retained, including the [Lucide icon license](android/third-party/LUCIDE-LICENSE.txt).
+## Credits
+
+Third-party product names and logos belong to their respective owners. DeskLink is not affiliated with those products. The app includes icons from [Lucide](https://lucide.dev/) under its [license](android/third-party/LUCIDE-LICENSE.txt).

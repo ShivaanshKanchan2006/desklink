@@ -11,7 +11,19 @@ Automated regressions run from the repository root with `python -m unittest disc
 - Try tray startup at sign-in, manual IP changes and hotspot reconnection. If the tray fails, stop the host and run `DeskLink.exe --configure` in a terminal.
 - Rotate the phone between portrait and landscape; check navigation, profile switching, pinned shortcuts, installed-app shortcut Save (with and without Pin), approval cancellation, remote input, clipboard foreground sync and file transfers.
 - Compare CPU/GPU, VRAM, ASUS mode and sensor values with Windows/Armoury Crate. Test operating mode and GPU changes only when supported; Turbo requires AC power. Check ASUS System Control Interface and Armoury Crate for mismatches.
-- Enable Android background alerts, use the tray test notification command, and verify Inbox → AI, filters, grouping, read state and deep links. Test the optional Hermes and browser hooks separately.
+- Enable Android background alerts, use the tray test notification command, and verify Inbox → AI, filters, grouping, read state and deep links. See the AI integration acceptance tests below.
 - Compare idle CPU/RAM and GPU wake behavior on the actual laptop. Emulator tests do not establish actual phone or laptop performance; validate on representative devices.
+
+## AI integration acceptance tests
+
+**Status: pending full real-device validation.** The automated regression suite tests local alert processing and simulated browser response states. A passing tray test does not prove that either live integration works.
+
+- [ ] With the host running and a physical phone paired, enable background AI alerts, wait for the baseline poll, then send a tray test notification. Confirm one Inbox → AI entry and one Android notification.
+- [ ] Install and enable the Hermes plugin in the actual Hermes runtime. Restart it; complete a real turn and confirm the corresponding AI alert on the phone.
+- [ ] Where supported, complete a Hermes Kanban task and trigger a human-input request. Verify each event is correctly labeled, arrives once, and does not include conversation text or tool output.
+- [ ] Install the ChatGPT native host and temporary browser extension. Generate a real reply on chatgpt.com in Firefox and Zen separately. Confirm one completion alert for each successful response.
+- [ ] Stop a ChatGPT reply manually and navigate away during generation. Verify no false completion alert is emitted. Try successive replies and confirm duplicates are suppressed.
+- [ ] Repeat with DeskLink initially offline and after reconnection; check that failures do not interrupt either AI app. Verify disabling/uninstalling each integration stops new events.
+- [ ] Record the Windows, Android, Hermes and browser versions and any missed or duplicated events. Mark the integration verified only after the complete path succeeds on that setup.
 
 Android APK and Windows MSIX/UWP build/deploy and runtime behavior require the corresponding SDKs and hardware. Older validation notes are retained in Git history rather than maintained as separate current files.

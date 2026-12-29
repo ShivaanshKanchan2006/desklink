@@ -2,11 +2,14 @@
 
 DeskLink can receive local automation events in Inbox → AI. The main app and host need no additional dependencies. The host must be running and the phone must be paired on the local network. Turn on Android Settings → Background alerts and permit notifications if you also want system-shade alerts. New AI alerts have their own Android notification channel; the first background poll establishes a baseline rather than replaying old history. Inbox history remains available on the host, bounded to 200 entries.
 
+> [!IMPORTANT]
+> Hermes and ChatGPT web completion alerts are experimental. Automated tests exercise the host-side event handling and browser observer logic, but the complete path from a real Hermes task or ChatGPT reply through the Windows host to a physical Android device is not yet fully verified. The tray test notification checks the local event path only, not the real integration. See the [device validation checklist](../docs/VALIDATION.md#ai-integration-acceptance-tests) before relying on these alerts.
+
 ## Test first
 
 Choose **Setup & integrations → Send test AI notification** in the tray on the laptop. It should appear in Inbox → AI within the next refresh. Tap the top refresh button if desired. The test uses the same existing pinned TLS connection and host-only event endpoint as the integrations. For Android shade alerts, enable background alerts before running the test and wait for the service to establish its initial baseline.
 
-## Hermes
+## Hermes (experimental)
 
 1. Keep DeskLink in its permanent installation directory. Choose **Setup & integrations → Install Hermes alerts** in the tray. It copies the small plugin into the current Hermes home (defaults to `~/.hermes/plugins/desklink-alerts`, honors `HERMES_HOME`).
 2. Run `hermes plugins enable desklink-alerts` in the same environment where you normally run Hermes.
