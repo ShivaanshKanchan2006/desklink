@@ -6,11 +6,11 @@ DeskLink cannot read other Windows apps' notifications through ordinary Python o
 
 Download and run **DeskLink.exe** from [GitHub Releases](https://github.com/ShivaanshKanchan2006/desklink/releases). It contains the prebuilt x64 notification bridge, including its Microsoft runtime dependencies. On first launch it attempts the optional bridge installation in the background; retry from **Setup & integrations → Install / repair notification bridge** in the Windows tray, or run `DeskLink.exe --install-bridge` from a terminal. No separate Python, Git, IDE or SDK is needed.
 
-Because the private bridge is an unsigned development package, Windows Developer Mode must already be enabled for loose-app registration. Enable it yourself in Windows Settings only if you trust this source. Setup does not change security policy, install a signing certificate or elevate itself. If registration fails, the main DeskLink features still work.
+Because the bridge is an unsigned development package, Windows Developer Mode must already be enabled for loose-app registration. Enable it yourself in Windows Settings only if you trust this source. Setup does not change security policy, install a signing certificate or elevate itself. If registration fails, the main DeskLink features still work.
 
 Open the bridge from Start if necessary, choose **Enable notification access**, grant Windows permission, and allow background execution if offered. Enable Windows notification mirroring in the DeskLink tray. Existing notification permission may be retained when upgrading with the same package identity.
 
-For developers, the source-only `build-bridge.ps1 -Output <folder>` and `install-bridge.ps1 -Distribution <folder>` remain available; the private distribution branch also contains the CI-built package. The Windows build workflow compiles and embeds the matching bridge rather than downloading it at runtime.
+For developers, the source-only `build-bridge.ps1 -Output <folder>` and `install-bridge.ps1 -Distribution <folder>` remain available; the `bridge-dist` distribution branch also contains the CI-built package. The Windows build workflow compiles and embeds the matching bridge rather than downloading it at runtime.
 
 ## Automatic startup and background operation
 

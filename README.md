@@ -4,7 +4,8 @@
 
 **Turn a spare Android phone into a dedicated control panel for your Windows PC.**
 
-[![Version](https://img.shields.io/badge/version-0.13.0-7edfc3)](#project-status)
+[![Android release](https://img.shields.io/badge/Android-v0.13.3-7edfc3)](https://github.com/ShivaanshKanchan2006/desklink/releases)
+[![Windows release](https://img.shields.io/badge/Windows-v0.13.0-0078D4)](https://github.com/ShivaanshKanchan2006/desklink/releases)
 [![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4)](#quick-start)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84)](#quick-start)
 [![Local first](https://img.shields.io/badge/network-local%20first-475569)](#privacy--security)
@@ -13,15 +14,13 @@ A native, shortcut-first companion for monitoring your computer, launching actio
 
 </div>
 
-![DeskLink landscape dashboard design concept](docs/landscape-concept.png)
-
-*Landscape design concept; the native app adapts its layout to the actual Android screen and available telemetry.*
+**[Download DeskLink](https://github.com/ShivaanshKanchan2006/desklink/releases)** · [Setup guide](#quick-start) · [Integrations](#optional-integrations) · [Device checklist](docs/VALIDATION.md)
 
 ## What it does
 
 | Feature | Capabilities |
 | --- | --- |
-| **Command board** | Customizable dashboard, pinned shortcuts, Gaming/Coding/Study/General profiles, portrait and landscape layouts, quick refresh. |
+| **Command board** | Glass-inspired dashboard, pinned shortcuts, Gaming/Coding/Study/General profiles, portrait and landscape layouts, quick refresh. |
 | **Custom shortcuts** | Launch installed programs, websites, files and folders; send hotkeys, run approved executable commands, or chain actions into macros. |
 | **System monitoring** | CPU, RAM, storage, battery, network, temperature and process statistics, separate integrated and discrete GPU utilization and memory, historical graphs. |
 | **ASUS laptop controls** | Read supported temperatures, fan speeds and firmware modes; request Silent, Performance and Turbo or supported GPU mode changes. Some modes hand off to Armoury Crate. |
@@ -57,11 +56,11 @@ Right-click the tray icon for pairing information, reset pairing, laptop permiss
 
 The executable is not Authenticode-signed. Verify the GitHub release checksum and trust the source before running it. Keep the installed executable path stable for startup and integrations.
 
-For developers, create a Python 3.10+ virtual environment, install `host/requirements.txt`, and run `python host/launcher.py --tray`. From a terminal, the packaged app supports `DeskLink.exe --configure` as a fallback if the tray is unavailable.
+For developers, create a Python 3.11+ virtual environment, install `host/requirements.txt`, and run `python host/launcher.py --tray`. From a terminal, the packaged app supports `DeskLink.exe --configure` as a fallback if the tray is unavailable.
 
 ### 2. Android app
 
-**Download the ready-to-install APK from [GitHub Releases](https://github.com/ShivaanshKanchan2006/desklink/releases).** Builds are compiled, signed, verified and published automatically whenever Android source changes. The repository and downloads remain private; sign in with authorized access.
+**Download the ready-to-install APK from [GitHub Releases](https://github.com/ShivaanshKanchan2006/desklink/releases).** Choose the newest Android release (including pre-releases if using a preview). CI compiles and signs APKs, verifies their signature and performs an emulator launch test before publishing.
 
 Install the APK on Android 8.0 or newer, allowing installation from your chosen download app if Android asks. No Android Studio, JDK or Gradle is needed on the phone or laptop. Release previews use a temporary signing key if no permanent signing key has been configured. Android requires matching signing certificates for in-place upgrades; if your existing app uses a different key, export your layout and profiles first, then uninstall/reinstall and pair again. Future previews may also require reinstalling. Do not uninstall if you need to preserve app-only data.
 
@@ -121,7 +120,7 @@ host/                    Windows server, tray and hardware/control modules
 notification-bridge/     Optional UWP notification helper
 integrations/            Optional Hermes and browser integrations
 tests/                   Regression and browser-observer tests
-docs/                    Design concept and device acceptance checklist
+docs/                    Device acceptance checklist
 .github/workflows/       Automated Windows EXE, notification bridge and Android APK builds
 ```
 
@@ -138,6 +137,6 @@ See the [device acceptance checklist](docs/VALIDATION.md) for Windows, Android a
 
 ## Project status
 
-Active development — native Android **v0.13.0**, Windows host **v0.13.0**, notification bridge **v0.6.0.0**. The Windows executable embeds the bridge and standalone host; release builds and installer self-tests are automated. Windows installation and automatic background activation require real-device verification. Existing Android installations and pairing remain compatible.
+Current source: Android **v0.13.3**, Windows host **v0.13.0**, notification bridge **v0.6.0.0**. The project is maintained as a personal-use companion; downloads are available on the Releases page. The Windows executable embeds the bridge and standalone host. Build checks are automated, but laptop-specific hardware support and Windows background registration require verification on the target device. Android preview updates may require reinstalling because of signing.
 
-No open-source license has been selected for the DeskLink project. Third-party notices are retained, including the [Lucide icon license](android/third-party/LUCIDE-LICENSE.txt).
+The repository is publicly viewable; no open-source license has been selected for DeskLink. Third-party product names and logos identify their respective applications and do not imply affiliation. Third-party notices are retained, including the [Lucide icon license](android/third-party/LUCIDE-LICENSE.txt).

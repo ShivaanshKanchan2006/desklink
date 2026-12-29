@@ -1,6 +1,6 @@
 # Optional AI notifications
 
-DeskLink 0.10.0 can receive local automation events in Inbox → AI. The main app and host need no additional dependencies. The host must be running and the phone must be paired on the local network. Turn on Android Settings → Background alerts and permit notifications if you also want system-shade alerts. New AI alerts have their own Android notification channel; the first background poll establishes a baseline rather than replaying old history. Inbox history remains available on the host, bounded to 200 entries.
+DeskLink can receive local automation events in Inbox → AI. The main app and host need no additional dependencies. The host must be running and the phone must be paired on the local network. Turn on Android Settings → Background alerts and permit notifications if you also want system-shade alerts. New AI alerts have their own Android notification channel; the first background poll establishes a baseline rather than replaying old history. Inbox history remains available on the host, bounded to 200 entries.
 
 ## Test first
 
@@ -18,7 +18,7 @@ Reference: https://hermes-agent.nousresearch.com/docs/user-guide/features/hooks
 
 ## ChatGPT desktop and scheduled task notifications
 
-Use the existing optional Windows Notification Bridge (`notification-bridge/README.md`) to mirror notifications actually emitted by ChatGPT or its browser. Enable Windows notification mirroring in the Windows tray and optionally Android alerts for Windows notifications. Open Inbox → Windows. ChatGPT scheduled-task notifications require appropriate ChatGPT notification settings and desktop permission. Normal desktop-app replies may not emit a Windows toast, so DeskLink cannot promise automatic notification for every desktop response. It does not inspect the desktop client, read its private databases, or access your account.
+Use the existing optional Windows Notification Bridge ([setup guide](../notification-bridge/README.md)) to mirror notifications actually emitted by ChatGPT or its browser. Enable Windows notification mirroring in the Windows tray and optionally Android alerts for Windows notifications. Open Inbox → Windows. ChatGPT scheduled-task notifications require appropriate ChatGPT notification settings and desktop permission. Normal desktop-app replies may not emit a Windows toast, so DeskLink cannot promise automatic notification for every desktop response. It does not inspect the desktop client, read its private databases, or access your account.
 
 Reference: https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt
 

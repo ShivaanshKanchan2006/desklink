@@ -18,6 +18,18 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Test Java theme and shortcut profiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          src=android/app/src/main/java/com/desklink/companion
+          out="$RUNNER_TEMP/desklink-java-tests"
+          mkdir -p "$out"
+          javac -d "$out" "$src/DeskTheme.java" "$src/ShortcutProfiles.java" tests/DeskThemeTest.java tests/ShortcutProfilesTest.java
+          java -cp "$out" com.desklink.companion.DeskThemeTest
+          java -cp "$out" com.desklink.companion.ShortcutProfilesTest
       - name: Build release APK
         shell: bash
         run: |
@@ -68,7 +80,7 @@ jobs:
             keytool -genkeypair -keystore "$keystore" -storetype PKCS12 \
               -storepass:env SIGNING_STORE_PASSWORD -keypass:env SIGNING_KEY_PASSWORD \
               -alias "$SIGNING_KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=DeskLink private preview"
+              -dname "CN=DeskLink preview"
             signing_mode=preview
           fi
           # APK contents are built in release mode (not debuggable).
@@ -93,7 +105,7 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_17_X64"
           export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           bash android/tests/start-emulator.sh "$RUNNER_TEMP/desklink-apk/$APK_FILE"
-      - name: Publish private APK release
+      - name: Publish APK release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

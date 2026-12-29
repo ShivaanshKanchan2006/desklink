@@ -57,7 +57,6 @@ public class MainActivity extends Activity {
     private GradientDrawable bg(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     private GradientDrawable outlined(int color,int radius){return Glass.surface(this,color,radius,BORDER);}
     private RippleDrawable ripple(int color,int radius){return Glass.press(this,color,radius,BORDER);}
-    private RippleDrawable cardRipple(int color,int radius){return Glass.press(this,color,radius,BORDER);}
     private LinearLayout glyph(String name,int color,int size,int boxSize){LinearLayout l=col();l.setGravity(Gravity.CENTER);l.setBackground(bg(PANEL,boxSize>=40?12:9));icon(l,name,color,size);l.setLayoutParams(new LinearLayout.LayoutParams(dp(boxSize),dp(boxSize)));return l;}
     private TextView quiet(String label,Runnable action){TextView t=button(label,BG,MINT,action);t.setTextSize(12);t.setPadding(dp(6),0,dp(6),0);return t;}
     private void updateText(TextView t,String value){if(t!=null&&!value.contentEquals(t.getText()))t.setText(value);}
@@ -270,15 +269,8 @@ public class MainActivity extends Activity {
     private String percent(JSONObject o,String k){return fmt(num(o,k),"%.0f%%");}
     private String fmt(double v,String f){return Double.isFinite(v)?String.format(Locale.US,f,v):"—";}
     private String temp(JSONObject o){return fmt(num(o,"temp"),"%.0f°C");}
-    private String gb(double bytes){return fmt(bytes/(1024.0*1024.0*1024.0),"%.1f GB");}
     private String mib(double value){return fmt(value/1024,"%.1f GB");}
     private String speed(double b){return !Double.isFinite(b)?"—":b>=1048576?String.format(Locale.US,"%.1f MB/s",b/1048576):String.format(Locale.US,"%.0f KB/s",b/1024);}
-    private String networkSummary(){
-        double down=num(metric("network"),"down"),up=num(metric("network"),"up");
-        if(Double.isFinite(down)&&Double.isFinite(up)&&down<1048576&&up<1048576)return String.format(Locale.US,"↓%.0f ↑%.0f KB/s",down/1024,up/1024);
-        if(Double.isFinite(down)&&Double.isFinite(up)&&down>=1048576&&up>=1048576)return String.format(Locale.US,"↓%.1f ↑%.1f MB/s",down/1048576,up/1048576);
-        return "↓ "+speed(down)+"\n↑ "+speed(up);
-    }
     private String memoryPair(double used,double total){return Double.isFinite(used)&&Double.isFinite(total)?mib(used)+" / "+mib(total):Double.isFinite(used)?mib(used)+" used":Double.isFinite(total)?mib(total)+" capacity":"Unavailable";}
     private TextView bindText(LinearLayout parent,java.util.function.Supplier<String> value,float size,int color,boolean bold){
         TextView t=text(value.get(),size,color,bold);add(parent,t);metricUpdates.add(()->{String next=value.get();if(!next.contentEquals(t.getText()))t.setText(next);});return t;
@@ -304,8 +296,6 @@ public class MainActivity extends Activity {
     private void bindRow(LinearLayout c,String label,java.util.function.Supplier<String> value){LinearLayout r=row();weighted(r,text(label,12,MUTED,false),8);TextView t=text(value.get(),13,TEXT,true);t.setGravity(Gravity.END);r.addView(t,new LinearLayout.LayoutParams(0,-2,1.25f));add(c,r);space(c,7);metricUpdates.add(()->{String next=value.get();if(!next.contentEquals(t.getText()))t.setText(next);});}
     private JSONObject gpuAt(int index){JSONObject g=gpus().optJSONObject(index);return g==null?new JSONObject():g;}
     private String gpuName(JSONObject g){String n=g.optString("name","Graphics adapter");java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)(RTX|GTX)\\s+[0-9]+(?:\\s+Ti)?").matcher(n);if(m.find())return m.group();if(n.contains("UHD"))return "Intel UHD";return n.replace("(R)","").replace("(TM)","").replace("Graphics","").trim();}
-    private String gpuMemory(JSONObject g,boolean integrated){return integrated?memoryPair(num(g,"shared_used_mib"),num(g,"shared_total_mib")):memoryPair(num(g,"used_mib"),num(g,"total_mib"));}
-    private double gpuMemoryUsage(JSONObject g,boolean integrated){return integrated?100*num(g,"shared_used_mib")/num(g,"shared_total_mib"):100*num(g,"used_mib")/num(g,"total_mib");}
     private List<Integer> gpuOrder(){List<Integer> ids=new ArrayList<>();for(int i=0;i<gpus().length();i++)ids.add(i);ids.sort((a,b)->Boolean.compare(!"discrete".equals(gpuAt(a).optString("kind")),!"discrete".equals(gpuAt(b).optString("kind"))));return ids;}
     private boolean disabledGpu(JSONObject g){return g.optString("source").toLowerCase(Locale.ROOT).contains("eco mode");}
     private void collapsible(LinearLayout parent,String id,String title,String glyph,java.util.function.Supplier<String> summary,LinearLayout body){
